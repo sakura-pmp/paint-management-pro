@@ -2264,11 +2264,12 @@
                     const statusText = p.status || '施工予定';
                     return `
                     <div class="bg-dark-900 border ${isOpen ? 'border-gold-500/60' : 'border-dark-700/90 hover:border-dark-600'} rounded-2xl transition shadow-lg overflow-hidden">
-                        <!-- 常時表示されるコンパクトヘッダー（件名・着工日・住所） -->
+                        <!-- 常時表示されるコンパクトヘッダー（件名・ステータス・着工日・住所） -->
                         <div onclick="toggleProjectCard('${p.id}')" class="p-4 md:p-5 flex items-center justify-between gap-3 cursor-pointer select-none active:bg-dark-850 transition">
                             <div class="min-w-0 flex-1 space-y-1">
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <h4 class="font-black text-white text-base tracking-tight truncate">${escapeHtml(p.name)}</h4>
+                                    <span class="flex-shrink-0 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${getStatusBadgeClass(statusText)}">${escapeHtml(statusText)}</span>
                                     <span class="flex-shrink-0 text-[11px] font-bold text-gold-400 bg-dark-850 border border-dark-700 px-2 py-0.5 rounded-md">着工日: ${escapeHtml(p.startDate) || '未定'}</span>
                                 </div>
                                 <p class="text-xs text-gray-400 truncate">${escapeHtml(p.address) || '住所未登録'}</p>
