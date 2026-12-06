@@ -269,7 +269,7 @@
                     </div>
                 </div>
 
-                <!-- 高機能BLEデジタルはかり（A&D SH-3000AWP-BT / Eufy C1 / 標準BLEスケール対応） -->
+                <!-- 高機能BLEデジタルはかり -->
                 <div id="ble-live-bar" class="bg-dark-900 border border-dark-700/90 rounded-2xl p-4 space-y-3.5 shadow-xl">
                     <!-- 1段目：接続ステータス＆安定判定バッジ＆特大・正味重量ライブ表示 -->
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -278,12 +278,9 @@
                             <div class="min-w-0">
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <span class="text-xs font-extrabold text-white">BLEスマートはかり連携</span>
-                                    <span id="ble-protocol-badge" class="hidden text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-500/40 text-sky-300"></span>
                                     <span id="ble-stability-badge" class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-dark-850 border border-dark-700 text-gray-400">待機中</span>
                                 </div>
-                                <div id="ble-device-name" class="text-[11px] font-bold text-gray-500 truncate mt-0.5">
-                                    未接続（「はかり接続」でA&amp;D SH-3000AWP-BT・各種BLEはかりを自動認識）
-                                </div>
+                                <div id="ble-device-name" class="text-[11px] font-bold text-gray-500 truncate mt-0.5">未接続</div>
                             </div>
                         </div>
 
@@ -627,18 +624,18 @@
         let activeModalContext = { projectId: null, photoIdx: null };
 
         // ==========================================
-        // 高機能BLEデジタルはかり（A&D SH-3000AWP-BT / Eufy C1 / 標準BLE対応）
+        // 高機能BLEデジタルはかり制御
         // ==========================================
         let bleDevice = null;
         let bleWritableChars = [];
-        let bleIsAndScale = false;         // A&D SH-AWP-BT 判定フラグ
-        let bleIsEufyDevice = false;      // Eufy C1 判定フラグ
-        let blePollingTimer = null;       // A&D 自動Q要求ポーリングタイマー
-        let bleAsciiBuffer = '';          // 分割受信パケット結合用バッファ
-        let bleRawWeightKg = null;        // はかりから受信した生重量(kg)
-        let bleSoftZeroOffsetKg = 0;      // ソフトゼロ（0リセット/風袋ゼロ補正値）
-        let bleLatestWeightKg = null;     // ソフトゼロ補正後の計測総重量(kg)
-        let bleIsStable = false;          // 数値安定フラグ
+        let bleIsAndScale = false;
+        let bleIsEufyDevice = false;
+        let blePollingTimer = null;
+        let bleAsciiBuffer = '';
+        let bleRawWeightKg = null;
+        let bleSoftZeroOffsetKg = 0;
+        let bleLatestWeightKg = null;
+        let bleIsStable = false;
         let bleLastReadingForStability = null;
         let bleStabilityTimer = null;
         let bleAutoCommitTimer = null;
@@ -1602,7 +1599,7 @@
         }
 
         // ==========================================
-        // A&D SH-3000AWP-BT & Eufy C1 & 汎用BLEデジタルはかり 制御
+        // BLEデジタルはかり 制御
         // ==========================================
         function updateBleAutoTargetOptions() {
             const sel = document.getElementById('ble-auto-target');
@@ -1966,7 +1963,7 @@
         }
 
         // =========================================================================
-        // A&D SH-3000AWP-BT (ST/US/QT標準フォーマット) ＋ Eufy C1 ＋ 汎用BLE デコーダー
+        // BLEスケール データデコーダー
         // =========================================================================
         function parseAndAsciiLine(line) {
             if (!line) return null;
@@ -2012,7 +2009,7 @@
             const bytes = new Uint8Array(dataView.buffer, dataView.byteOffset, dataView.byteLength);
 
             try {
-                // 1) Eufy Smart Scale C1 独自パケット判定 (先頭 0xCF)
+                // 1) 独自パケット判定 (先頭 0xCF)
                 if (bleIsEufyDevice || bytes[0] === 0xCF) {
                     if (bytes[0] !== 0xCF || bytes.length < 7) return null;
                     const packetType = bytes[1];
@@ -2043,7 +2040,7 @@
                     }
                 }
 
-                // 3) A&D SH-3000AWP-BT / 汎用UART ASCIIストリーム（分割パケット結合対応）
+                // 3) UART ASCIIストリーム（分割パケット結合対応）
                 const decoder = new TextDecoder('utf-8');
                 const chunk = decoder.decode(bytes);
                 if (/[\x20-\x7E\r\n]/.test(chunk)) {
@@ -2102,25 +2099,8 @@
                 bleIsAndScale = /sh-|awp|a&d|and|ad-/i.test(devName);
                 bleIsEufyDevice = !bleIsAndScale && /eufy|smart\s*scale|t914/i.test(devName);
 
-                const protoBadge = document.getElementById('ble-protocol-badge');
-                if (protoBadge) {
-                    if (bleIsAndScale) {
-                        protoBadge.textContent = 'A&D SH-AWP-BT 専用モード（ST/US解析・自動Q要求）';
-                        protoBadge.classList.remove('hidden');
-                    } else if (bleIsEufyDevice) {
-                        protoBadge.textContent = 'Eufy C1 専用モード（5kg〜対応）';
-                        protoBadge.classList.remove('hidden');
-                    } else {
-                        protoBadge.classList.add('hidden');
-                    }
-                }
-
                 document.getElementById('ble-text').textContent = `${devName} 接続済`;
-                document.getElementById('ble-device-name').textContent = bleIsAndScale
-                    ? `接続中: ${devName}（A&D ST/USフォーマット解析＋自動データ要求中）`
-                    : (bleIsEufyDevice
-                        ? `接続中: ${devName}（体重データのみ自動抽出中・5kg以上を載せてください）`
-                        : `接続中: ${devName}（物を載せると自動で数値判定＆格納します）`);
+                document.getElementById('ble-device-name').textContent = `接続中: ${devName}`;
                 document.getElementById('ble-device-name').className = 'text-[11px] font-bold text-emerald-400 truncate mt-0.5';
                 document.getElementById('ble-live-dot').className = 'w-3 h-3 rounded-full bg-emerald-400 animate-pulse flex-shrink-0';
 
@@ -2130,7 +2110,7 @@
                     bleAsciiBuffer = '';
                     updateStabilityUI('idle');
                     document.getElementById('ble-text').textContent = 'はかり接続';
-                    document.getElementById('ble-device-name').textContent = '切断されました（「はかり接続」で再接続）';
+                    document.getElementById('ble-device-name').textContent = '未接続';
                     document.getElementById('ble-device-name').className = 'text-[11px] font-bold text-gray-500 truncate mt-0.5';
                     document.getElementById('ble-live-dot').className = 'w-3 h-3 rounded-full bg-gray-600 flex-shrink-0';
                     showToast('BLEデジタルはかりが切断されました');
@@ -2169,16 +2149,14 @@
                     startAndScalePolling();
                 }
 
-                showToast(bleIsAndScale
-                    ? `${devName} にA&D専用モードで接続しました（自動重量取得を開始）`
-                    : `${devName} に接続完了（自動受信・双方向操作準備OK）`);
+                showToast(`${devName} に接続しました`);
             } catch (e) {
                 console.warn('BLE connect error:', e);
                 const errMsg = String(e && (e.message || e.name) || '');
                 if (/cancel|abort/i.test(errMsg)) {
                     showToast('Bluetooth接続をキャンセルしました');
                 } else {
-                    showToast(`Bluetoothエラー: ${errMsg || 'iOS設定＞Bluefy＞Bluetooth許可を確認してください'}`);
+                    showToast(`Bluetoothエラー: ${errMsg || 'Bluetooth許可を確認してください'}`);
                 }
             }
         }
