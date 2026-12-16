@@ -2078,9 +2078,15 @@
             }
 
             try {
-                // A&D固有UUID (5699d362-...) を含む標準128bit UUIDを指定
+                // はかり専用のサービスUUIDで絞り込み（無関係な「不明なデバイス」を除外）
                 const device = await navigator.bluetooth.requestDevice({
-                    acceptAllDevices: true,
+                    filters: [
+                        { services: ['5699d362-0c53-11e7-93ae-92361f002671'] }, // A&D SH-AWP-BT 固有UUID
+                        { services: ['0000181d-0000-1000-8000-00805f9b34fb'] }, // 標準Weight Scale
+                        { services: ['0000181b-0000-1000-8000-00805f9b34fb'] }, // Body Composition (Eufy等)
+                        { services: ['0000ffe0-0000-1000-8000-00805f9b34fb'] }, // 汎用BLEはかりUART
+                        { services: ['0000fff0-0000-1000-8000-00805f9b34fb'] }
+                    ],
                     optionalServices: [
                         '5699d362-0c53-11e7-93ae-92361f002671',
                         '0000181d-0000-1000-8000-00805f9b34fb',
