@@ -2078,10 +2078,11 @@
             }
 
             try {
-                // Bluefy (iOS) 互換性のため、標準の128bit UUIDのみを指定
+                // A&D固有UUID (5699d362-...) を含む標準128bit UUIDを指定
                 const device = await navigator.bluetooth.requestDevice({
                     acceptAllDevices: true,
                     optionalServices: [
+                        '5699d362-0c53-11e7-93ae-92361f002671',
                         '0000181d-0000-1000-8000-00805f9b34fb',
                         '0000181b-0000-1000-8000-00805f9b34fb',
                         '0000ffe0-0000-1000-8000-00805f9b34fb',
@@ -2098,7 +2099,7 @@
                 bleAsciiBuffer = '';
                 stopBlePolling();
 
-                const devName = device.name || 'BLEデジタルはかり';
+                const devName = device.name || 'A&D BLEはかり';
                 bleIsAndScale = /sh-|awp|a&d|and|ad-/i.test(devName);
                 bleIsEufyDevice = !bleIsAndScale && /eufy|smart\s*scale|t914/i.test(devName);
 
@@ -2130,6 +2131,11 @@
                 }
 
                 for (const service of services) {
+                    const sUuid = (service.uuid || '').toLowerCase();
+                    if (sUuid.includes('5699d362')) {
+                        bleIsAndScale = true;
+                        bleIsEufyDevice = false;
+                    }
                     try {
                         const chars = await service.getCharacteristics();
                         for (const ch of chars) {
