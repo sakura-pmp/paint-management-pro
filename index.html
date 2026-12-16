@@ -248,11 +248,17 @@
                         <h2 class="text-2xl md:text-3xl font-black text-white tracking-tight mt-0.5">材料・在庫管理</h2>
                     </div>
                     <div class="flex flex-wrap gap-2">
-                        <button onclick="connectBLE()" id="ble-btn" class="bg-gradient-to-r from-gold-500/20 to-gold-600/20 hover:from-gold-500/30 hover:to-gold-600/30 border border-gold-500/70 text-gold-300 font-extrabold text-xs px-3.5 py-2.5 rounded-xl transition flex items-center gap-2 shadow">
+                        <button onclick="connectBLE(false)" id="ble-btn" class="bg-gradient-to-r from-gold-500/20 to-gold-600/20 hover:from-gold-500/30 hover:to-gold-600/30 border border-gold-500/70 text-gold-300 font-extrabold text-xs px-3.5 py-2.5 rounded-xl transition flex items-center gap-2 shadow">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
                             </svg>
                             <span id="ble-text">はかり接続</span>
+                        </button>
+                        <button type="button" onclick="connectBLE(true)" title="標準一覧に出ない新しいはかりを全デバイスから検索" class="bg-dark-850 hover:bg-dark-800 border border-sky-500/40 text-sky-300 font-extrabold text-xs px-3 py-2.5 rounded-xl transition flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+                            </svg>
+                            <span>全機器検索</span>
                         </button>
                         <button type="button" onclick="disconnectBLE()" id="ble-disconnect-btn" disabled title="はかりのBluetooth接続を切断・キャンセル" class="bg-dark-850 border border-dark-700 text-gray-500 opacity-50 cursor-not-allowed font-extrabold text-xs px-3 py-2.5 rounded-xl transition flex items-center gap-1.5">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
@@ -2079,7 +2085,7 @@
             return null;
         }
 
-        async function connectBLE() {
+        async function connectBLE(scanAllDevices = false) {
             const ua = navigator.userAgent || '';
             const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
             const isAndroid = /Android/i.test(ua);
@@ -2095,26 +2101,50 @@
             }
 
             try {
-                // はかり専用のサービスUUIDで絞り込み（無関係な「不明なデバイス」を除外）
-                const device = await navigator.bluetooth.requestDevice({
-                    filters: [
-                        { services: ['5699d362-0c53-11e7-93ae-92361f002671'] }, // A&D SH-AWP-BT 固有UUID
-                        { services: ['0000181d-0000-1000-8000-00805f9b34fb'] }, // 標準Weight Scale
-                        { services: ['0000181b-0000-1000-8000-00805f9b34fb'] }, // Body Composition (Eufy等)
-                        { services: ['0000ffe0-0000-1000-8000-00805f9b34fb'] }, // 汎用BLEはかりUART
-                        { services: ['0000fff0-0000-1000-8000-00805f9b34fb'] }
-                    ],
-                    optionalServices: [
-                        '5699d362-0c53-11e7-93ae-92361f002671',
-                        '0000181d-0000-1000-8000-00805f9b34fb',
-                        '0000181b-0000-1000-8000-00805f9b34fb',
-                        '0000ffe0-0000-1000-8000-00805f9b34fb',
-                        '0000fff0-0000-1000-8000-00805f9b34fb',
-                        '6e400001-b5a3-f393-e0a9-e50e24dcca9e',
-                        '49535343-fe7d-4ae5-8fa9-9fafd205e455',
-                        '0000ff00-0000-1000-8000-00805f9b34fb'
-                    ]
-                });
+                const allScaleOptionalServices = [
+                    '5699d362-0c53-11e7-93ae-92361f002671', // A&D SH-AWP-BT 固有UUID
+                    '0000181d-0000-1000-8000-00805f9b34fb', // 標準 Weight Scale
+                    '0000181b-0000-1000-8000-00805f9b34fb', // Body Composition (Eufy/体重計系)
+                    '0000ffe0-0000-1000-8000-00805f9b34fb', // 汎用BLEはかりUART (HM-10/CC2541等)
+                    '0000fff0-0000-1000-8000-00805f9b34fb', // 汎用BLEはかりサービス
+                    '0000ff00-0000-1000-8000-00805f9b34fb', // 汎用BLEはかりサービス2
+                    '0000ffb0-0000-1000-8000-00805f9b34fb', // 汎用BLEはかりサービス3
+                    '0000fee0-0000-1000-8000-00805f9b34fb', // 汎用BLEモジュール
+                    '6e400001-b5a3-f393-e0a9-e50e24dcca9e', // Nordic UART Service (NUS)
+                    '49535343-fe7d-4ae5-8fa9-9fafd205e455'  // Microchip Transparent UART
+                ];
+
+                const requestOptions = scanAllDevices
+                    ? {
+                        acceptAllDevices: true,
+                        optionalServices: allScaleOptionalServices
+                    }
+                    : {
+                        filters: [
+                            { services: ['5699d362-0c53-11e7-93ae-92361f002671'] }, // A&D SH-AWP-BT
+                            { services: ['0000181d-0000-1000-8000-00805f9b34fb'] }, // 標準 Weight Scale
+                            { services: ['0000181b-0000-1000-8000-00805f9b34fb'] }, // Body Composition (Eufy等)
+                            { services: ['0000ffe0-0000-1000-8000-00805f9b34fb'] }, // 汎用BLEはかりUART
+                            { services: ['0000fff0-0000-1000-8000-00805f9b34fb'] }, // 汎用BLEはかり
+                            { services: ['0000ff00-0000-1000-8000-00805f9b34fb'] }, // 汎用BLEはかり2
+                            { services: ['0000ffb0-0000-1000-8000-00805f9b34fb'] }, // 汎用BLEはかり3
+                            { services: ['6e400001-b5a3-f393-e0a9-e50e24dcca9e'] }, // Nordic UARTはかり
+                            { services: ['49535343-fe7d-4ae5-8fa9-9fafd205e455'] }, // Microchip UARTはかり
+                            { namePrefix: 'A&D' },
+                            { namePrefix: 'AND' },
+                            { namePrefix: 'SH-' },
+                            { namePrefix: 'Eufy' },
+                            { namePrefix: 'Scale' },
+                            { namePrefix: 'Smart' },
+                            { namePrefix: 'Weigh' },
+                            { namePrefix: 'BLE' },
+                            { namePrefix: 'HM-' },
+                            { namePrefix: 'BT-' }
+                        ],
+                        optionalServices: allScaleOptionalServices
+                    };
+
+                const device = await navigator.bluetooth.requestDevice(requestOptions);
                 bleDevice = device;
                 bleWritableChars = [];
                 bleSoftZeroOffsetKg = 0;
@@ -2122,7 +2152,7 @@
                 bleAsciiBuffer = '';
                 stopBlePolling();
 
-                const devName = device.name || 'A&D BLEはかり';
+                const devName = device.name || 'BLEデジタルはかり';
                 bleIsAndScale = /sh-|awp|a&d|and|ad-/i.test(devName);
                 bleIsEufyDevice = !bleIsAndScale && /eufy|smart\s*scale|t914/i.test(devName);
 
@@ -2151,6 +2181,10 @@
                     if (sUuid.includes('5699d362')) {
                         bleIsAndScale = true;
                         bleIsEufyDevice = false;
+                        if (!device.name) {
+                            document.getElementById('ble-text').textContent = 'A&D BLEはかり 接続済';
+                            document.getElementById('ble-device-name').textContent = '接続中: A&D BLEはかり';
+                        }
                     }
                     try {
                         const chars = await service.getCharacteristics();
@@ -2181,7 +2215,8 @@
                     startAndScalePolling();
                 }
 
-                showToast(`${devName} に接続しました`);
+                const connectedLabel = document.getElementById('ble-device-name').textContent.replace('接続中: ', '');
+                showToast(`${connectedLabel} に接続しました`);
             } catch (e) {
                 console.warn('BLE connect error:', e);
                 const errName = String((e && e.name) || '');
