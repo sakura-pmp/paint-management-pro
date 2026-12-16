@@ -2063,9 +2063,20 @@
         }
 
         async function connectBLE() {
+            const ua = navigator.userAgent || '';
+            const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            const isAndroid = /Android/i.test(ua);
+
             if (!navigator.bluetooth) {
+                if (isIOS) {
+                    return showToast('iPhone/iPadは標準Safari非対応です。Bluefyアプリから開いてください');
+                }
+                if (isAndroid) {
+                    return showToast('AndroidはGoogle Chromeブラウザから開いてBluetoothをONにしてください');
+                }
                 return showToast('このブラウザはWeb Bluetooth非対応です（Chrome / Edge / Bluefy推奨）');
             }
+
             try {
                 // Bluefy (iOS) 互換性のため、標準の128bit UUIDのみを指定
                 const device = await navigator.bluetooth.requestDevice({
@@ -2109,7 +2120,14 @@
                 });
 
                 const server = await device.gatt.connect();
-                const services = await server.getPrimaryServices();
+                let services = [];
+                try {
+                    services = await server.getPrimaryServices();
+                } catch (srvErr) {
+                    // Androidで接続直後にサービス取得が空振りするケースへの1秒待機リトライ
+                    await new Promise(r => setTimeout(r, 1000));
+                    services = await server.getPrimaryServices();
+                }
 
                 for (const service of services) {
                     try {
@@ -2144,11 +2162,27 @@
                 showToast(`${devName} に接続しました`);
             } catch (e) {
                 console.warn('BLE connect error:', e);
-                const errMsg = String(e && (e.message || e.name) || '');
-                if (/cancel|abort/i.test(errMsg)) {
-                    showToast('Bluetooth接続をキャンセルしました');
+                const errName = String((e && e.name) || '');
+                const errMsg = String((e && e.message) || '');
+                const fullErr = `${errName} ${errMsg}`;
+
+                // ユーザーが選択画面を閉じた・キャンセルした場合
+                if (errName === 'NotFoundError' || /cancel|abort|dismiss/i.test(fullErr)) {
+                    showToast('はかりの選択をキャンセルしました');
+                    return;
+                }
+
+                // OS別の具体的なエラー案内
+                if (isIOS) {
+                    showToast(`iPhone接続エラー: 設定からBluefyのBluetooth許可を確認してください (${errName || '接続失敗'})`);
+                } else if (isAndroid) {
+                    if (/no services/i.test(fullErr)) {
+                        showToast('Androidエラー: スマホのBluetooth設定でペアリング済みの場合は「削除」し、位置情報をONにしてください');
+                    } else {
+                        showToast(`Android接続エラー: 端末のBluetoothと位置情報(付近のデバイス)権限をONにしてください (${errName || '接続失敗'})`);
+                    }
                 } else {
-                    showToast(`Bluetoothエラー: ${errMsg || 'Bluetooth許可を確認してください'}`);
+                    showToast(`Bluetooth接続エラー: ${errMsg || errName || '機器の電源とBluetoothを確認してください'}`);
                 }
             }
         }
