@@ -328,10 +328,21 @@
                             </select>
                         </div>
 
-                        <label class="flex items-center gap-1.5 cursor-pointer select-none bg-dark-900 border border-dark-700 rounded-lg px-2.5 py-1.5">
-                            <input id="ble-stable-only-toggle" type="checkbox" checked class="accent-gold-500 w-3.5 h-3.5 rounded">
-                            <span class="text-[11px] font-bold text-gray-300 whitespace-nowrap">数値が安定したら自動確定</span>
-                        </label>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <label class="flex items-center gap-1.5 cursor-pointer select-none bg-dark-900 border border-dark-700 rounded-lg px-2.5 py-1.5">
+                                <input id="ble-stable-only-toggle" type="checkbox" checked class="accent-gold-500 w-3.5 h-3.5 rounded">
+                                <span class="text-[11px] font-bold text-gray-300 whitespace-nowrap">数値が安定したら自動確定</span>
+                            </label>
+
+                            <label class="flex items-center gap-1.5 cursor-pointer select-none bg-dark-900 border border-dark-700 rounded-lg px-2.5 py-1.5">
+                                <input id="ble-beep-toggle" type="checkbox" checked class="accent-sky-400 w-3.5 h-3.5 rounded">
+                                <span class="text-[11px] font-bold text-sky-300 whitespace-nowrap">確定音</span>
+                            </label>
+
+                            <button type="button" onclick="playBeepPattern()" title="ピピッ！ピーの確定音をテスト再生" class="bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-300 font-bold text-[11px] px-2.5 py-1.5 rounded-lg transition whitespace-nowrap">
+                                テスト音
+                            </button>
+                        </div>
                     </div>
 
                     <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1 border-t border-dark-800/80">
@@ -793,6 +804,62 @@
         let mixRatioA = 9;
         let mixRatioB = 1;
         let mixThinnerPct = 0;
+
+        // ==========================================
+        // 確定ビープ音（Web Audio API: ピピッ！→ ピー）
+        // ==========================================
+        let audioCtx = null;
+        let bleBeepPlayedForCurrentStable = false;
+
+        function unlockAudio() {
+            try {
+                if (!audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContextClass) {
+                        audioCtx = new AudioContextClass();
+                    }
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            } catch (e) {}
+        }
+
+        function playBeepPattern() {
+            const enabled = document.getElementById('ble-beep-toggle')?.checked ?? true;
+            if (!enabled) return;
+            try {
+                unlockAudio();
+                if (!audioCtx) return;
+
+                const now = audioCtx.currentTime;
+                // 音のパターン: [開始秒, 長さ(秒), 音の高さ(Hz)]
+                const notes = [
+                    [0.00, 0.08, 1800], // ピッ
+                    [0.12, 0.08, 1800], // ピッ！
+                    [0.26, 0.35, 2200]  // ピー（少し高めで長め）
+                ];
+
+                notes.forEach(([startOffset, duration, freq]) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.value = freq;
+
+                    const tStart = now + startOffset;
+                    const tEnd = tStart + duration;
+                    gain.gain.setValueAtTime(0.0001, tStart);
+                    gain.gain.exponentialRampToValueAtTime(0.22, tStart + 0.01);
+                    gain.gain.setValueAtTime(0.22, tEnd - 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, tEnd);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(tStart);
+                    osc.stop(tEnd);
+                });
+            } catch (e) {}
+        }
 
         // ==========================================
         // 高機能BLEデジタルはかり制御
@@ -2093,6 +2160,10 @@
             if (!badge) return;
 
             if (state === 'stable') {
+                if (!bleBeepPlayedForCurrentStable) {
+                    playBeepPattern();
+                    bleBeepPlayedForCurrentStable = true;
+                }
                 bleIsStable = true;
                 badge.textContent = '安定確定';
                 badge.className = 'text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400 text-emerald-300';
@@ -2107,6 +2178,7 @@
                     netDisplay.className = 'text-4xl md:text-5xl font-black text-emerald-300 tracking-tight tabular-nums leading-none drop-shadow-[0_0_12px_rgba(52,211,153,0.5)]';
                 }
             } else if (state === 'measuring') {
+                bleBeepPlayedForCurrentStable = false;
                 bleIsStable = false;
                 badge.textContent = '計測中...';
                 badge.className = 'text-[11px] font-black px-2.5 py-0.5 rounded-full bg-amber-500/25 border border-amber-400 text-amber-300 animate-pulse';
@@ -2121,6 +2193,7 @@
                     netDisplay.className = 'text-4xl md:text-5xl font-black text-amber-300 tracking-tight tabular-nums leading-none drop-shadow-[0_0_12px_rgba(251,191,36,0.45)]';
                 }
             } else {
+                bleBeepPlayedForCurrentStable = false;
                 bleIsStable = false;
                 badge.textContent = '待機中';
                 badge.className = 'text-[11px] font-black px-2.5 py-0.5 rounded-full bg-dark-850 border border-dark-700 text-gray-400';
@@ -2310,6 +2383,7 @@
         }
 
         async function sendBleScaleCommand(cmdType) {
+            unlockAudio();
             const encoder = new TextEncoder();
             const payloads = [encoder.encode('T\r\n'), encoder.encode('TARE\r\n')];
 
@@ -2503,6 +2577,7 @@
         }
 
         async function connectBLE(scanAllDevices = false) {
+            unlockAudio();
             const ua = navigator.userAgent || '';
             const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
             const isAndroid = /Android/i.test(ua);
