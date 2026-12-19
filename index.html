@@ -96,6 +96,13 @@
                 <span>材料・在庫管理</span>
             </button>
 
+            <button id="nav-mix" onclick="switchTab('mix')" class="w-full flex items-center gap-3.5 px-4 py-3.5 rounded-xl font-bold text-sm transition-all text-gray-400 hover:bg-dark-800 hover:text-white">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                </svg>
+                <span>2液調合</span>
+            </button>
+
             <button id="nav-customers" onclick="switchTab('customers')" class="w-full flex items-center gap-3.5 px-4 py-3.5 rounded-xl font-bold text-sm transition-all text-gray-400 hover:bg-dark-800 hover:text-white">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
@@ -227,7 +234,7 @@
                     </div>
                 </form>
 
-                <!-- Registered Projects Summary (Read-only Accordion) -->
+                <!-- Registered Projects Summary -->
                 <div class="space-y-3 pt-2">
                     <div class="flex items-center justify-between">
                         <div>
@@ -283,7 +290,6 @@
 
                 <!-- 高機能BLEデジタルはかり -->
                 <div id="ble-live-bar" class="bg-dark-900 border border-dark-700/90 rounded-2xl p-4 space-y-3.5 shadow-xl">
-                    <!-- 1段目：接続ステータス＆安定判定バッジ＆特大・正味重量ライブ表示 -->
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div class="flex items-center gap-2.5 min-w-0">
                             <span id="ble-live-dot" class="w-3 h-3 rounded-full bg-gray-600 flex-shrink-0"></span>
@@ -296,7 +302,6 @@
                             </div>
                         </div>
 
-                        <!-- 正味重量（缶引き後）特大ライブ表示パネル -->
                         <div id="ble-net-weight-box" class="flex items-center justify-between sm:justify-end gap-3 bg-dark-950 border-2 border-emerald-500/60 rounded-2xl px-4 py-2.5 shadow-[0_0_25px_-5px_rgba(16,185,129,0.3)] sm:ml-auto transition-all">
                             <div class="text-left sm:text-right">
                                 <span id="ble-net-weight-label" class="text-xs font-black text-emerald-300 block leading-tight tracking-wide">正味重量（自動計算）</span>
@@ -309,7 +314,6 @@
                         </div>
                     </div>
 
-                    <!-- 2段目：カーソル不要の自動格納ターゲット設定 -->
                     <div class="bg-dark-950/90 border border-dark-800 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
                         <div class="flex items-center gap-2 flex-1 min-w-[220px]">
                             <span class="text-[11px] font-extrabold text-gold-400 whitespace-nowrap flex items-center gap-1">
@@ -330,9 +334,7 @@
                         </label>
                     </div>
 
-                    <!-- 3段目：風袋引き(0化) ＋ 缶風袋選択 ＋ 計測値（拡大・水色強調） -->
                     <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1 border-t border-dark-800/80">
-                        <!-- 風袋操作ボタン群 -->
                         <div class="flex items-center gap-1.5 flex-wrap">
                             <button type="button" onclick="sendBleScaleCommand('TARE')" title="現在の計測値を基準に風袋引き（0化）する" class="bg-dark-850 hover:bg-dark-800 active:scale-95 border border-amber-500/40 text-amber-300 font-extrabold text-[11px] px-2.5 py-1.5 rounded-xl transition flex items-center gap-1 whitespace-nowrap">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -341,7 +343,6 @@
                                 <span>風袋引き(0化)</span>
                             </button>
 
-                            <!-- 缶の種類（風袋）選択 -->
                             <div class="flex items-center gap-1 bg-dark-950 border border-dark-700 rounded-xl px-2.5 py-1.5">
                                 <span class="text-[11px] font-bold text-gold-400 whitespace-nowrap">缶を引く:</span>
                                 <select id="ble-can-tare" onchange="onBleCanTareChange()" class="bg-transparent text-xs font-extrabold text-white focus:outline-none">
@@ -358,7 +359,6 @@
                             </div>
                         </div>
 
-                        <!-- はかり生計測値（視認性の高い大きめ水色表示・手入力テスト対応） -->
                         <div class="flex items-center gap-2 ml-auto">
                             <div class="flex items-baseline gap-1.5 bg-sky-500/10 border border-sky-400/50 rounded-xl px-3.5 py-1.5">
                                 <span class="text-xs font-extrabold text-sky-300 mr-0.5">計測値:</span>
@@ -418,7 +418,7 @@
                     </div>
                 </form>
 
-                <!-- 在庫一覧ヘッダー＆並べ替えコントロール -->
+                <!-- 在庫一覧ヘッダー -->
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                     <div class="flex items-center gap-2">
                         <h3 class="text-sm font-extrabold uppercase tracking-wider text-gray-400">登録済み在庫一覧</h3>
@@ -437,11 +437,173 @@
                     </div>
                 </div>
 
-                <!-- コンパクト在庫リスト -->
                 <div id="materials-list" class="space-y-2"></div>
             </section>
 
-            <!-- TAB 3: 顧客・施工管理 -->
+            <!-- TAB 3: 2液調合（主剤・硬化剤・シンナー） -->
+            <section id="tab-mix" class="tab-panel hidden space-y-5">
+                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-dark-700/80 pb-4">
+                    <div>
+                        <span class="text-xs font-extrabold tracking-widest text-gold-400 uppercase">2-Component Mixing Calculator</span>
+                        <h2 class="text-2xl md:text-3xl font-black text-white tracking-tight mt-0.5">2液調合（主剤・硬化剤）</h2>
+                        <p class="text-xs text-gray-400 mt-1">A&amp;Dはかり連動（0.0001kg単位）・配合比ワンタップ計算</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="connectBLE(false)" class="bg-gradient-to-r from-gold-500/20 to-gold-600/20 hover:from-gold-500/30 hover:to-gold-600/30 border border-gold-500/70 text-gold-300 font-extrabold text-xs px-3.5 py-2.5 rounded-xl transition flex items-center gap-2 shadow">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
+                            </svg>
+                            <span id="mix-ble-btn-text">はかり接続</span>
+                        </button>
+                        <button type="button" onclick="sendBleScaleCommand('TARE')" class="bg-dark-850 hover:bg-dark-800 border border-amber-500/40 text-amber-300 font-extrabold text-xs px-3 py-2.5 rounded-xl transition flex items-center gap-1.5">
+                            <span>風袋引き(0化)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 配合比・モード設定パネル -->
+                <div class="bg-dark-900 border border-dark-700/90 rounded-2xl p-4 md:p-5 space-y-4 shadow-xl">
+                    <!-- 計量モード切替 -->
+                    <div class="grid grid-cols-2 gap-2 bg-dark-950 p-1 rounded-xl border border-dark-800">
+                        <button type="button" id="mix-mode-base-btn" onclick="setMixMode('from_base')" class="py-2.5 rounded-lg text-xs font-black transition bg-gold-500 text-dark-950 shadow">
+                            主剤からはかり計算
+                        </button>
+                        <button type="button" id="mix-mode-total-btn" onclick="setMixMode('from_total')" class="py-2.5 rounded-lg text-xs font-black transition text-gray-400 hover:text-white">
+                            作りたい合計量から逆算
+                        </button>
+                    </div>
+
+                    <!-- 配合比ワンタップボタン -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-gray-300 uppercase tracking-wider">配合比（主剤 : 硬化剤）</span>
+                            <span id="mix-ratio-label" class="text-xs font-black text-gold-400">現在：9 : 1</span>
+                        </div>
+                        <div class="grid grid-cols-5 sm:grid-cols-6 gap-2">
+                            <button type="button" onclick="setMixRatio(9, 1)" data-ratio="9:1" class="mix-ratio-btn py-2.5 rounded-xl font-black text-sm border transition bg-gold-500 text-dark-950 border-gold-400">9:1</button>
+                            <button type="button" onclick="setMixRatio(7, 1)" data-ratio="7:1" class="mix-ratio-btn py-2.5 rounded-xl font-black text-sm border transition bg-dark-850 text-gray-200 border-dark-700 hover:border-gold-500/50">7:1</button>
+                            <button type="button" onclick="setMixRatio(5, 1)" data-ratio="5:1" class="mix-ratio-btn py-2.5 rounded-xl font-black text-sm border transition bg-dark-850 text-gray-200 border-dark-700 hover:border-gold-500/50">5:1</button>
+                            <button type="button" onclick="setMixRatio(4, 1)" data-ratio="4:1" class="mix-ratio-btn py-2.5 rounded-xl font-black text-sm border transition bg-dark-850 text-gray-200 border-dark-700 hover:border-gold-500/50">4:1</button>
+                            <button type="button" onclick="setMixRatio(3, 1)" data-ratio="3:1" class="mix-ratio-btn py-2.5 rounded-xl font-black text-sm border transition bg-dark-850 text-gray-200 border-dark-700 hover:border-gold-500/50">3:1</button>
+                            <div class="col-span-5 sm:col-span-1 flex items-center gap-1 bg-dark-950 border border-dark-700 rounded-xl px-2 py-1.5">
+                                <input id="mix-ratio-a" type="number" step="0.1" min="0.1" value="9" oninput="onCustomMixRatioInput()" class="w-full bg-transparent text-center text-xs font-black text-white focus:outline-none">
+                                <span class="text-gold-400 font-black text-xs">:</span>
+                                <input id="mix-ratio-b" type="number" step="0.1" min="0.1" value="1" oninput="onCustomMixRatioInput()" class="w-full bg-transparent text-center text-xs font-black text-white focus:outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- シンナー希釈率（オプション） -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-dark-800/80">
+                        <span class="text-xs font-extrabold text-gray-300">シンナー希釈率（%）</span>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <button type="button" onclick="setMixThinnerPct(0)" class="mix-thinner-btn px-2.5 py-1 rounded-lg text-[11px] font-black border bg-gold-500 text-dark-950 border-gold-400" data-pct="0">0%</button>
+                            <button type="button" onclick="setMixThinnerPct(5)" class="mix-thinner-btn px-2.5 py-1 rounded-lg text-[11px] font-black border bg-dark-850 text-gray-300 border-dark-700 hover:border-gold-500/50" data-pct="5">5%</button>
+                            <button type="button" onclick="setMixThinnerPct(10)" class="mix-thinner-btn px-2.5 py-1 rounded-lg text-[11px] font-black border bg-dark-850 text-gray-300 border-dark-700 hover:border-gold-500/50" data-pct="10">10%</button>
+                            <button type="button" onclick="setMixThinnerPct(15)" class="mix-thinner-btn px-2.5 py-1 rounded-lg text-[11px] font-black border bg-dark-850 text-gray-300 border-dark-700 hover:border-gold-500/50" data-pct="15">15%</button>
+                            <div class="flex items-center bg-dark-950 border border-dark-700 rounded-lg px-2 py-1">
+                                <input id="mix-thinner-input" type="number" step="1" min="0" max="100" value="0" oninput="onCustomThinnerInput()" class="w-12 bg-transparent text-right text-xs font-black text-sky-300 focus:outline-none">
+                                <span class="text-[11px] font-bold text-gray-400 ml-0.5">%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 入力・ライブ計測＆計算結果パネル -->
+                <div class="bg-dark-900 border border-dark-700/90 rounded-2xl p-4 md:p-6 space-y-5 shadow-2xl">
+                    <!-- はかり連動入力欄 -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-dark-950 border border-dark-800 rounded-2xl p-4">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2">
+                                <span id="mix-live-dot" class="w-2.5 h-2.5 rounded-full bg-gray-600"></span>
+                                <span id="mix-input-title" class="text-sm font-black text-white">主剤の重さ (kg)</span>
+                            </div>
+                            <p id="mix-input-hint" class="text-[11px] text-gray-400">はかりの数値が自動反映されます（手入力もOK）</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label id="mix-ble-sync-label" class="flex items-center gap-1.5 cursor-pointer select-none bg-dark-900 border border-dark-700 rounded-lg px-2.5 py-1.5">
+                                <input id="mix-ble-sync-toggle" type="checkbox" checked class="accent-emerald-400 w-3.5 h-3.5 rounded">
+                                <span class="text-[11px] font-bold text-emerald-300 whitespace-nowrap">はかり連動</span>
+                            </label>
+                            <div class="flex items-baseline gap-1.5 bg-sky-500/10 border border-sky-400/50 rounded-xl px-3.5 py-2">
+                                <input id="mix-base-input" type="number" step="0.0001" placeholder="0.0000" oninput="onMixManualInput()" class="w-28 bg-transparent text-right text-2xl font-black text-sky-300 placeholder-sky-500/40 tabular-nums focus:outline-none">
+                                <span class="text-sm font-black text-sky-400">kg</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 特大・計算結果カード -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div class="bg-dark-950 border border-dark-700 rounded-2xl p-4 space-y-1">
+                            <span class="text-xs font-extrabold text-gray-400">① 主剤</span>
+                            <div class="flex items-baseline gap-1">
+                                <span id="mix-res-base" class="text-3xl font-black text-white tabular-nums">0.0000</span>
+                                <span class="text-sm font-bold text-gray-400">kg</span>
+                            </div>
+                            <span id="mix-res-base-g" class="text-[11px] font-bold text-gray-500 block">0.0 g</span>
+                        </div>
+
+                        <div class="bg-dark-950 border-2 border-gold-500/70 rounded-2xl p-4 space-y-1 shadow-[0_0_25px_-5px_rgba(245,158,11,0.25)]">
+                            <span class="text-xs font-black text-gold-400">② 入れる硬化剤</span>
+                            <div class="flex items-baseline gap-1">
+                                <span id="mix-res-hardener" class="text-3xl md:text-4xl font-black text-gold-300 tabular-nums">0.0000</span>
+                                <span class="text-sm font-black text-gold-400">kg</span>
+                            </div>
+                            <span id="mix-res-hardener-g" class="text-[11px] font-bold text-gold-400/80 block">0.0 g</span>
+                        </div>
+
+                        <div class="bg-dark-950 border-2 border-emerald-500/70 rounded-2xl p-4 space-y-1 shadow-[0_0_25px_-5px_rgba(16,185,129,0.25)]">
+                            <span class="text-xs font-black text-emerald-300">③ 目標合計（主剤＋硬化剤）</span>
+                            <div class="flex items-baseline gap-1">
+                                <span id="mix-res-total" class="text-3xl md:text-4xl font-black text-emerald-300 tabular-nums">0.0000</span>
+                                <span class="text-sm font-black text-emerald-400">kg</span>
+                            </div>
+                            <span id="mix-res-total-g" class="text-[11px] font-bold text-emerald-400/80 block">0.0 g</span>
+                        </div>
+                    </div>
+
+                    <!-- シンナー表示（0%より大きいときに強調） -->
+                    <div id="mix-thinner-result-box" class="hidden bg-sky-500/10 border border-sky-400/50 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="text-xs font-black text-sky-300 block">＋ 追加シンナー目安（<span id="mix-res-thinner-pct">0</span>%）</span>
+                            <span class="text-[11px] text-gray-400">主剤＋硬化剤の合計重量に対する希釈量</span>
+                        </div>
+                        <div class="text-right">
+                            <span id="mix-res-thinner" class="text-2xl font-black text-sky-300 tabular-nums">0.0000</span>
+                            <span class="text-sm font-black text-sky-400">kg</span>
+                            <span id="mix-res-grand-total" class="block text-[11px] font-bold text-gray-300">シンナー込合計: 0.0000 kg</span>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button type="button" onclick="resetMixInputs()" class="text-xs font-bold text-gray-400 hover:text-white bg-dark-850 border border-dark-700 px-3.5 py-2 rounded-xl transition">
+                            入力値をクリア
+                        </button>
+                    </div>
+                </div>
+
+                <!-- よく使う配合比メモ（プリセット保存） -->
+                <div class="bg-dark-900 border border-dark-700/90 rounded-2xl p-4 md:p-5 space-y-4 shadow-xl">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-black text-white">よく使う配合比メモ</h3>
+                            <p class="text-[11px] text-gray-400">1件約100バイトなので、たくさん保存しても容量は問題ありません（クラウド同期対応）</p>
+                        </div>
+                        <span id="mix-preset-count" class="text-xs font-bold text-gold-400 bg-dark-850 border border-dark-700 px-2.5 py-0.5 rounded-full">0 件</span>
+                    </div>
+
+                    <form onsubmit="saveMixPreset(event)" class="flex flex-col sm:flex-row gap-2">
+                        <input id="mix-preset-name" type="text" required placeholder="材料名メモ（例：ファインSi 外壁用 / 弱溶剤2液ウレタン）" class="flex-1 bg-dark-950 border border-dark-700 rounded-xl px-3.5 py-2 text-xs text-white font-medium focus:outline-none focus:border-gold-500">
+                        <button type="submit" class="bg-gold-500 hover:bg-gold-400 text-dark-950 font-black text-xs px-4 py-2 rounded-xl transition whitespace-nowrap">
+                            今の比率でメモ保存
+                        </button>
+                    </form>
+
+                    <div id="mix-presets-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+                </div>
+            </section>
+
+            <!-- TAB 4: 顧客・施工管理 -->
             <section id="tab-customers" class="tab-panel hidden space-y-5">
                 <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-dark-700/80 pb-4">
                     <div>
@@ -450,7 +612,6 @@
                         <p class="text-xs text-gray-400 mt-1">項目をタップして詳細表示・編集（変更は自動保存されます）</p>
                     </div>
 
-                    <!-- 並べ替え・年別フィルター・バックアップ出力コントロール -->
                     <div class="flex flex-wrap items-center gap-2">
                         <div class="flex items-center bg-dark-900 border border-dark-700 rounded-xl px-3 py-1.5">
                             <span class="text-[11px] font-bold text-gray-400 mr-2 whitespace-nowrap">並べ替え:</span>
@@ -476,14 +637,14 @@
                             <span>CSV出力</span>
                         </button>
 
-                        <button type="button" onclick="exportFullBackup()" title="現場写真を含む全データ（顧客・材料）をバックアップファイルとして保存" class="bg-gold-500/15 hover:bg-gold-500/25 border border-gold-500/50 text-gold-400 font-extrabold text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap">
+                        <button type="button" onclick="exportFullBackup()" title="現場写真を含む全データ（顧客・材料・配合メモ）をバックアップファイルとして保存" class="bg-gold-500/15 hover:bg-gold-500/25 border border-gold-500/50 text-gold-400 font-extrabold text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
                             </svg>
                             <span>全データ保存</span>
                         </button>
 
-                        <label title="保存したバックアップファイル(.json)から写真・顧客・材料データを復元" class="cursor-pointer bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/50 text-emerald-400 font-extrabold text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap">
+                        <label title="保存したバックアップファイル(.json)から写真・顧客・材料・配合メモを復元" class="cursor-pointer bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/50 text-emerald-400 font-extrabold text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
                             </svg>
@@ -493,7 +654,6 @@
                     </div>
                 </div>
 
-                <!-- コンパクトな顧客リスト（タップで詳細アコーディオン開閉） -->
                 <div id="customers-grid" class="space-y-3"></div>
             </section>
 
@@ -520,19 +680,25 @@
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
-            <span class="text-[11px] font-bold mt-1">案件登録</span>
+            <span class="text-[10px] font-bold mt-1">案件登録</span>
         </button>
         <button id="mob-nav-materials" onclick="switchTab('materials')" class="flex-1 flex flex-col items-center justify-center py-2.5 text-gray-500">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
             </svg>
-            <span class="text-[11px] font-bold mt-1">材料・在庫管理</span>
+            <span class="text-[10px] font-bold mt-1">材料・在庫</span>
+        </button>
+        <button id="mob-nav-mix" onclick="switchTab('mix')" class="flex-1 flex flex-col items-center justify-center py-2.5 text-gray-500">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+            </svg>
+            <span class="text-[10px] font-bold mt-1">2液調合</span>
         </button>
         <button id="mob-nav-customers" onclick="switchTab('customers')" class="flex-1 flex flex-col items-center justify-center py-2.5 text-gray-500">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
             </svg>
-            <span class="text-[11px] font-bold mt-1">顧客・施工管理</span>
+            <span class="text-[10px] font-bold mt-1">顧客・施工</span>
         </button>
     </nav>
 
@@ -607,6 +773,7 @@
 
         const MAX_PHOTOS_PER_PROJECT = 4;
         const MAX_PROJECT_BYTES = 920000;
+        const MAX_MIX_PRESETS = 100;
 
         let db = null;
         let currentTab = 'projects';
@@ -615,11 +782,17 @@
         let isCloudAuthorized = false;
         let unsubscribeGroupDoc = null;
         let unsubscribeProjectsCol = null;
-        let appState = { projects: [], materials: [] };
+        let appState = { projects: [], materials: [], mixPresets: [] };
         let pendingProjectPhotos = [];
         let expandedProjectIds = new Set();
         let expandedCustomerIds = new Set();
         let activeModalContext = { projectId: null, photoIdx: null };
+
+        // 2液調合状態
+        let mixMode = 'from_base'; // 'from_base' | 'from_total'
+        let mixRatioA = 9;
+        let mixRatioB = 1;
+        let mixThinnerPct = 0;
 
         // ==========================================
         // 高機能BLEデジタルはかり制御
@@ -729,7 +902,7 @@
 
         function switchTab(tabId) {
             currentTab = tabId;
-            ['projects', 'materials', 'customers'].forEach(t => {
+            ['projects', 'materials', 'mix', 'customers'].forEach(t => {
                 const sec = document.getElementById(`tab-${t}`);
                 const nav = document.getElementById(`nav-${t}`);
                 const mob = document.getElementById(`mob-nav-${t}`);
@@ -783,17 +956,20 @@
                     const parsed = JSON.parse(saved);
                     appState.projects = Array.isArray(parsed.projects) ? parsed.projects : [];
                     appState.materials = Array.isArray(parsed.materials) ? parsed.materials : [];
+                    appState.mixPresets = Array.isArray(parsed.mixPresets) ? parsed.mixPresets : [];
                 } else {
                     appState = {
                         projects: createInitialSampleProjects(),
-                        materials: []
+                        materials: [],
+                        mixPresets: []
                     };
                     saveLocalCache();
                 }
             } catch (e) {
                 appState = {
                     projects: createInitialSampleProjects(),
-                    materials: []
+                    materials: [],
+                    mixPresets: []
                 };
             }
             renderAll();
@@ -894,6 +1070,33 @@
             return true;
         }
 
+        async function saveMixPresetsOnly() {
+            saveLocalCache();
+            renderMixPresets();
+
+            if (!isValidGroup(currentGroup) || !isValidPin(currentPin) || !isCloudAuthorized) {
+                updateSyncStatus('未認証（端末内お試し保存のみ）', 'warn');
+                return true;
+            }
+
+            if (db) {
+                try {
+                    await db.collection('paint_groups').doc(currentGroup).set({
+                        pin: currentPin,
+                        mixPresets: appState.mixPresets,
+                        updatedAt: Date.now()
+                    }, { merge: true });
+                    updateSyncStatus(`同期完了 (${currentGroup})`, 'cloud');
+                    return true;
+                } catch (err) {
+                    console.error('Firestore mixPresets save error:', err);
+                    updateSyncStatus('保存権限エラー', 'error');
+                    return false;
+                }
+            }
+            return true;
+        }
+
         function stopAllListeners() {
             if (unsubscribeGroupDoc) {
                 unsubscribeGroupDoc();
@@ -983,6 +1186,7 @@
                         return;
                     }
                     appState.materials = Array.isArray(d.materials) ? d.materials : [];
+                    appState.mixPresets = Array.isArray(d.mixPresets) ? d.mixPresets : [];
                     saveLocalCache();
                     renderAll();
                     updateSyncStatus(`同期中 (${d.companyName || currentGroup})`, 'cloud');
@@ -1040,6 +1244,207 @@
             localStorage.setItem('paint_pro_pin', currentPin);
             updateWorkspaceLabels();
             startSyncListener(true);
+        }
+
+        // ==========================================
+        // 2液調合ロジック（主剤・硬化剤・シンナー）
+        // ==========================================
+        function setMixMode(mode) {
+            mixMode = mode;
+            const baseBtn = document.getElementById('mix-mode-base-btn');
+            const totalBtn = document.getElementById('mix-mode-total-btn');
+            const titleEl = document.getElementById('mix-input-title');
+            const hintEl = document.getElementById('mix-input-hint');
+            const syncLabel = document.getElementById('mix-ble-sync-label');
+
+            if (mode === 'from_base') {
+                baseBtn.className = 'py-2.5 rounded-lg text-xs font-black transition bg-gold-500 text-dark-950 shadow';
+                totalBtn.className = 'py-2.5 rounded-lg text-xs font-black transition text-gray-400 hover:text-white';
+                titleEl.textContent = '主剤の重さ (kg)';
+                hintEl.textContent = 'はかりの数値が自動反映されます（手入力もOK）';
+                if (syncLabel) syncLabel.classList.remove('hidden');
+                if (bleLatestWeightKg !== null) {
+                    const el = document.getElementById('mix-base-input');
+                    if (el) el.value = bleLatestWeightKg;
+                }
+            } else {
+                totalBtn.className = 'py-2.5 rounded-lg text-xs font-black transition bg-gold-500 text-dark-950 shadow';
+                baseBtn.className = 'py-2.5 rounded-lg text-xs font-black transition text-gray-400 hover:text-white';
+                titleEl.textContent = '作りたい合計量 (kg)';
+                hintEl.textContent = '合計重量を入力すると主剤・硬化剤を逆算します';
+                if (syncLabel) syncLabel.classList.add('hidden');
+            }
+            updateMixCalculation();
+        }
+
+        function setMixRatio(a, b) {
+            mixRatioA = Math.max(0.1, Number(a) || 9);
+            mixRatioB = Math.max(0.1, Number(b) || 1);
+            document.getElementById('mix-ratio-a').value = mixRatioA;
+            document.getElementById('mix-ratio-b').value = mixRatioB;
+            updateMixRatioButtons();
+            updateMixCalculation();
+        }
+
+        function onCustomMixRatioInput() {
+            const a = parseFloat(document.getElementById('mix-ratio-a').value);
+            const b = parseFloat(document.getElementById('mix-ratio-b').value);
+            if (!isNaN(a) && a > 0 && !isNaN(b) && b > 0) {
+                mixRatioA = a;
+                mixRatioB = b;
+                updateMixRatioButtons();
+                updateMixCalculation();
+            }
+        }
+
+        function updateMixRatioButtons() {
+            const currentKey = `${mixRatioA}:${mixRatioB}`;
+            document.getElementById('mix-ratio-label').textContent = `現在：${mixRatioA} : ${mixRatioB}`;
+            document.querySelectorAll('.mix-ratio-btn').forEach(btn => {
+                if (btn.dataset.ratio === currentKey) {
+                    btn.className = 'mix-ratio-btn py-2.5 rounded-xl font-black text-sm border transition bg-gold-500 text-dark-950 border-gold-400';
+                } else {
+                    btn.className = 'mix-ratio-btn py-2.5 rounded-xl font-black text-sm border transition bg-dark-850 text-gray-200 border-dark-700 hover:border-gold-500/50';
+                }
+            });
+        }
+
+        function setMixThinnerPct(pct) {
+            mixThinnerPct = Math.max(0, Number(pct) || 0);
+            document.getElementById('mix-thinner-input').value = mixThinnerPct;
+            updateMixThinnerButtons();
+            updateMixCalculation();
+        }
+
+        function onCustomThinnerInput() {
+            const val = parseFloat(document.getElementById('mix-thinner-input').value);
+            mixThinnerPct = (!isNaN(val) && val >= 0) ? val : 0;
+            updateMixThinnerButtons();
+            updateMixCalculation();
+        }
+
+        function updateMixThinnerButtons() {
+            document.querySelectorAll('.mix-thinner-btn').forEach(btn => {
+                if (Number(btn.dataset.pct) === mixThinnerPct) {
+                    btn.className = 'mix-thinner-btn px-2.5 py-1 rounded-lg text-[11px] font-black border bg-gold-500 text-dark-950 border-gold-400';
+                } else {
+                    btn.className = 'mix-thinner-btn px-2.5 py-1 rounded-lg text-[11px] font-black border bg-dark-850 text-gray-300 border-dark-700 hover:border-gold-500/50';
+                }
+            });
+        }
+
+        function onMixManualInput() {
+            updateMixCalculation();
+        }
+
+        function resetMixInputs() {
+            const el = document.getElementById('mix-base-input');
+            if (el) el.value = '';
+            updateMixCalculation();
+        }
+
+        function updateMixCalculation() {
+            const inputVal = parseFloat(document.getElementById('mix-base-input')?.value);
+            const val = (!isNaN(inputVal) && inputVal > 0) ? inputVal : 0;
+
+            let baseKg = 0;
+            let hardenerKg = 0;
+            let totalKg = 0;
+
+            if (val > 0 && mixRatioA > 0 && mixRatioB > 0) {
+                if (mixMode === 'from_base') {
+                    baseKg = formatWeightKg(val);
+                    hardenerKg = formatWeightKg(val * (mixRatioB / mixRatioA));
+                    totalKg = formatWeightKg(baseKg + hardenerKg);
+                } else {
+                    totalKg = formatWeightKg(val);
+                    baseKg = formatWeightKg(val * (mixRatioA / (mixRatioA + mixRatioB)));
+                    hardenerKg = formatWeightKg(totalKg - baseKg);
+                }
+            }
+
+            document.getElementById('mix-res-base').textContent = baseKg.toFixed(4);
+            document.getElementById('mix-res-hardener').textContent = hardenerKg.toFixed(4);
+            document.getElementById('mix-res-total').textContent = totalKg.toFixed(4);
+
+            document.getElementById('mix-res-base-g').textContent = `${(baseKg * 1000).toFixed(1)} g`;
+            document.getElementById('mix-res-hardener-g').textContent = `${(hardenerKg * 1000).toFixed(1)} g`;
+            document.getElementById('mix-res-total-g').textContent = `${(totalKg * 1000).toFixed(1)} g`;
+
+            const thinnerBox = document.getElementById('mix-thinner-result-box');
+            if (mixThinnerPct > 0) {
+                const thinnerKg = formatWeightKg(totalKg * (mixThinnerPct / 100));
+                const grandTotalKg = formatWeightKg(totalKg + thinnerKg);
+                thinnerBox.classList.remove('hidden');
+                document.getElementById('mix-res-thinner-pct').textContent = mixThinnerPct;
+                document.getElementById('mix-res-thinner').textContent = thinnerKg.toFixed(4);
+                document.getElementById('mix-res-grand-total').textContent = `シンナー込合計: ${grandTotalKg.toFixed(4)} kg (${(grandTotalKg * 1000).toFixed(1)} g)`;
+            } else {
+                thinnerBox.classList.add('hidden');
+            }
+        }
+
+        function saveMixPreset(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('mix-preset-name');
+            const name = nameInput.value.trim();
+            if (!name) return;
+
+            if (!Array.isArray(appState.mixPresets)) appState.mixPresets = [];
+            if (appState.mixPresets.length >= MAX_MIX_PRESETS) {
+                return showToast(`配合メモは最大${MAX_MIX_PRESETS}件までです。不要なものを削除してください`);
+            }
+
+            appState.mixPresets.unshift({
+                id: Date.now().toString(),
+                name: name,
+                ratioA: mixRatioA,
+                ratioB: mixRatioB,
+                thinnerPct: mixThinnerPct
+            });
+            nameInput.value = '';
+            saveMixPresetsOnly();
+            showToast(`「${name} (${mixRatioA}:${mixRatioB})」を保存しました`);
+        }
+
+        function applyMixPreset(id) {
+            const p = (appState.mixPresets || []).find(x => x.id === id);
+            if (!p) return;
+            setMixRatio(p.ratioA, p.ratioB);
+            setMixThinnerPct(p.thinnerPct || 0);
+            showToast(`「${p.name} (${p.ratioA}:${p.ratioB})」を呼び出しました`);
+        }
+
+        function deleteMixPreset(id) {
+            appState.mixPresets = (appState.mixPresets || []).filter(x => x.id !== id);
+            saveMixPresetsOnly();
+            showToast('配合メモを削除しました');
+        }
+
+        function renderMixPresets() {
+            const list = document.getElementById('mix-presets-list');
+            const countBadge = document.getElementById('mix-preset-count');
+            const presets = Array.isArray(appState.mixPresets) ? appState.mixPresets : [];
+            if (countBadge) countBadge.textContent = `${presets.length} 件`;
+            if (!list) return;
+
+            if (presets.length === 0) {
+                list.innerHTML = '<div class="col-span-full text-center py-6 text-gray-500 text-xs font-bold bg-dark-950/60 rounded-xl border border-dark-800">よく使う配合比をメモ保存すると、ここからワンタップで呼び出せます</div>';
+                return;
+            }
+
+            list.innerHTML = presets.map(p => `
+                <div class="bg-dark-950 border border-dark-800 hover:border-gold-500/50 rounded-xl p-3 flex items-center justify-between gap-2 transition">
+                    <button type="button" onclick="applyMixPreset('${p.id}')" class="min-w-0 flex-1 text-left">
+                        <div class="font-bold text-white text-xs truncate">${escapeHtml(p.name)}</div>
+                        <div class="flex items-center gap-1.5 mt-1">
+                            <span class="text-[11px] font-black text-gold-400 bg-dark-900 border border-dark-700 px-2 py-0.5 rounded">${p.ratioA} : ${p.ratioB}</span>
+                            ${p.thinnerPct > 0 ? `<span class="text-[10px] font-bold text-sky-300 bg-sky-500/10 border border-sky-500/30 px-1.5 py-0.5 rounded">希釈 ${p.thinnerPct}%</span>` : ''}
+                        </div>
+                    </button>
+                    <button type="button" onclick="deleteMixPreset('${p.id}')" title="削除" class="text-gray-500 hover:text-red-400 text-xs font-black px-2 py-1 rounded-lg hover:bg-dark-850 transition">×</button>
+                </div>
+            `).join('');
         }
 
         function toggleProjectCard(id) {
@@ -1389,17 +1794,18 @@
         }
 
         function exportFullBackup() {
-            if (appState.projects.length === 0 && appState.materials.length === 0) {
+            if (appState.projects.length === 0 && appState.materials.length === 0 && appState.mixPresets.length === 0) {
                 return showToast('バックアップするデータがありません');
             }
 
             const backupPayload = {
                 app: 'Paint Management Pro',
-                version: 1,
+                version: 2,
                 exportedAt: new Date().toISOString(),
                 groupId: currentGroup || 'local',
                 projects: appState.projects,
-                materials: appState.materials
+                materials: appState.materials,
+                mixPresets: appState.mixPresets || []
             };
 
             const jsonStr = JSON.stringify(backupPayload, null, 2);
@@ -1411,7 +1817,7 @@
             a.download = `PaintManagementPro_全データバックアップ_${idPrefix}${new Date().toISOString().slice(0, 10)}.json`;
             a.click();
             URL.revokeObjectURL(url);
-            showToast(`写真を含む全データ（案件${appState.projects.length}件・材料${appState.materials.length}件）を保存しました`);
+            showToast(`写真を含む全データ（案件${appState.projects.length}件・材料${appState.materials.length}件・配合メモ${(appState.mixPresets || []).length}件）を保存しました`);
         }
 
         async function importFullBackup(input) {
@@ -1429,11 +1835,13 @@
 
                     const restoredProjects = Array.isArray(parsed.projects) ? parsed.projects : [];
                     const restoredMaterials = Array.isArray(parsed.materials) ? parsed.materials : [];
+                    const restoredMixPresets = Array.isArray(parsed.mixPresets) ? parsed.mixPresets : [];
 
                     const okConfirm = confirm(
                         `バックアップファイルを復元しますか？\n` +
                         `・案件（現場写真含む）：${restoredProjects.length} 件\n` +
-                        `・材料・在庫：${restoredMaterials.length} 件\n\n` +
+                        `・材料・在庫：${restoredMaterials.length} 件\n` +
+                        `・2液配合メモ：${restoredMixPresets.length} 件\n\n` +
                         `※現在のデータはバックアップの内容で上書き更新されます。`
                     );
                     if (!okConfirm) {
@@ -1446,6 +1854,7 @@
                         id: String(p.id || (Date.now() + idx))
                     })));
                     appState.materials = restoredMaterials;
+                    appState.mixPresets = restoredMixPresets;
                     saveLocalCache();
                     renderAll();
 
@@ -1457,6 +1866,7 @@
                         await groupDocRef.set({
                             pin: currentPin,
                             materials: appState.materials,
+                            mixPresets: appState.mixPresets,
                             updatedAt: Date.now()
                         }, { merge: true });
 
@@ -1489,7 +1899,7 @@
         }
 
         // ==========================================
-        // 材料・在庫管理（缶の重さ差し引き＆缶引き済みバッジ永続保持）
+        // 材料・在庫管理
         // ==========================================
         function updateNewFormNetPreview() {
             const rawVal = parseFloat(document.getElementById('mat-weight')?.value);
@@ -1785,6 +2195,15 @@
             }
             updateBleNetWeightPreview();
 
+            // 2液調合タブの連動がONならリアルタイム反映
+            if (mixMode === 'from_base' && document.getElementById('mix-ble-sync-toggle')?.checked) {
+                const mixInput = document.getElementById('mix-base-input');
+                if (mixInput && document.activeElement !== mixInput) {
+                    mixInput.value = bleLatestWeightKg;
+                    updateMixCalculation();
+                }
+            }
+
             clearTimeout(bleStabilityTimer);
             const diff = bleLastReadingForStability === null
                 ? 999
@@ -1953,6 +2372,10 @@
             updateStabilityUI('idle');
             updateBleDisconnectButton(false);
             document.getElementById('ble-text').textContent = 'はかり接続';
+            const mixBleBtn = document.getElementById('mix-ble-btn-text');
+            if (mixBleBtn) mixBleBtn.textContent = 'はかり接続';
+            const mixDot = document.getElementById('mix-live-dot');
+            if (mixDot) mixDot.className = 'w-2.5 h-2.5 rounded-full bg-gray-600';
             document.getElementById('ble-device-name').textContent = '未接続';
             document.getElementById('ble-device-name').className = 'text-[11px] font-bold text-gray-500 truncate mt-0.5';
             document.getElementById('ble-live-dot').className = 'w-3 h-3 rounded-full bg-gray-600 flex-shrink-0';
@@ -1977,9 +2400,6 @@
             }
         }
 
-        // =========================================================================
-        // BLEスケール データデコーダー
-        // =========================================================================
         function parseAndAsciiLine(line) {
             if (!line) return null;
             const clean = line.replace(/\0/g, '').trim();
@@ -2024,7 +2444,6 @@
             const bytes = new Uint8Array(dataView.buffer, dataView.byteOffset, dataView.byteLength);
 
             try {
-                // 1) 独自パケット判定 (先頭 0xCF)
                 if (bleIsEufyDevice || bytes[0] === 0xCF) {
                     if (bytes[0] !== 0xCF || bytes.length < 7) return null;
                     const packetType = bytes[1];
@@ -2042,7 +2461,6 @@
                     return { kg: formatWeightKg(kg), stable: isLocked ? true : null };
                 }
 
-                // 2) Bluetooth SIG 標準 Weight Measurement (UUID 0x2A9D)
                 if (charUuid.includes('2a9d') && dataView.byteLength >= 3) {
                     const flags = dataView.getUint8(0);
                     const isImperial = (flags & 0x01) !== 0;
@@ -2055,7 +2473,6 @@
                     }
                 }
 
-                // 3) UART ASCIIストリーム（分割パケット結合対応）
                 const decoder = new TextDecoder('utf-8');
                 const chunk = decoder.decode(bytes);
                 if (/[\x20-\x7E\r\n]/.test(chunk)) {
@@ -2102,16 +2519,16 @@
 
             try {
                 const allScaleOptionalServices = [
-                    '5699d362-0c53-11e7-93ae-92361f002671', // A&D SH-AWP-BT 固有UUID
-                    '0000181d-0000-1000-8000-00805f9b34fb', // 標準 Weight Scale
-                    '0000181b-0000-1000-8000-00805f9b34fb', // Body Composition (Eufy/体重計系)
-                    '0000ffe0-0000-1000-8000-00805f9b34fb', // 汎用BLEはかりUART (HM-10/CC2541等)
-                    '0000fff0-0000-1000-8000-00805f9b34fb', // 汎用BLEはかりサービス
-                    '0000ff00-0000-1000-8000-00805f9b34fb', // 汎用BLEはかりサービス2
-                    '0000ffb0-0000-1000-8000-00805f9b34fb', // 汎用BLEはかりサービス3
-                    '0000fee0-0000-1000-8000-00805f9b34fb', // 汎用BLEモジュール
-                    '6e400001-b5a3-f393-e0a9-e50e24dcca9e', // Nordic UART Service (NUS)
-                    '49535343-fe7d-4ae5-8fa9-9fafd205e455'  // Microchip Transparent UART
+                    '5699d362-0c53-11e7-93ae-92361f002671',
+                    '0000181d-0000-1000-8000-00805f9b34fb',
+                    '0000181b-0000-1000-8000-00805f9b34fb',
+                    '0000ffe0-0000-1000-8000-00805f9b34fb',
+                    '0000fff0-0000-1000-8000-00805f9b34fb',
+                    '0000ff00-0000-1000-8000-00805f9b34fb',
+                    '0000ffb0-0000-1000-8000-00805f9b34fb',
+                    '0000fee0-0000-1000-8000-00805f9b34fb',
+                    '6e400001-b5a3-f393-e0a9-e50e24dcca9e',
+                    '49535343-fe7d-4ae5-8fa9-9fafd205e455'
                 ];
 
                 const requestOptions = scanAllDevices
@@ -2121,15 +2538,15 @@
                     }
                     : {
                         filters: [
-                            { services: ['5699d362-0c53-11e7-93ae-92361f002671'] }, // A&D SH-AWP-BT
-                            { services: ['0000181d-0000-1000-8000-00805f9b34fb'] }, // 標準 Weight Scale
-                            { services: ['0000181b-0000-1000-8000-00805f9b34fb'] }, // Body Composition (Eufy等)
-                            { services: ['0000ffe0-0000-1000-8000-00805f9b34fb'] }, // 汎用BLEはかりUART
-                            { services: ['0000fff0-0000-1000-8000-00805f9b34fb'] }, // 汎用BLEはかり
-                            { services: ['0000ff00-0000-1000-8000-00805f9b34fb'] }, // 汎用BLEはかり2
-                            { services: ['0000ffb0-0000-1000-8000-00805f9b34fb'] }, // 汎用BLEはかり3
-                            { services: ['6e400001-b5a3-f393-e0a9-e50e24dcca9e'] }, // Nordic UARTはかり
-                            { services: ['49535343-fe7d-4ae5-8fa9-9fafd205e455'] }, // Microchip UARTはかり
+                            { services: ['5699d362-0c53-11e7-93ae-92361f002671'] },
+                            { services: ['0000181d-0000-1000-8000-00805f9b34fb'] },
+                            { services: ['0000181b-0000-1000-8000-00805f9b34fb'] },
+                            { services: ['0000ffe0-0000-1000-8000-00805f9b34fb'] },
+                            { services: ['0000fff0-0000-1000-8000-00805f9b34fb'] },
+                            { services: ['0000ff00-0000-1000-8000-00805f9b34fb'] },
+                            { services: ['0000ffb0-0000-1000-8000-00805f9b34fb'] },
+                            { services: ['6e400001-b5a3-f393-e0a9-e50e24dcca9e'] },
+                            { services: ['49535343-fe7d-4ae5-8fa9-9fafd205e455'] },
                             { namePrefix: 'A&D' },
                             { namePrefix: 'AND' },
                             { namePrefix: 'SH-' },
@@ -2157,6 +2574,10 @@
                 bleIsEufyDevice = !bleIsAndScale && /eufy|smart\s*scale|t914/i.test(devName);
 
                 document.getElementById('ble-text').textContent = `${devName} 接続済`;
+                const mixBleBtn = document.getElementById('mix-ble-btn-text');
+                if (mixBleBtn) mixBleBtn.textContent = `${devName} 接続済`;
+                const mixDot = document.getElementById('mix-live-dot');
+                if (mixDot) mixDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
                 document.getElementById('ble-device-name').textContent = `接続中: ${devName}`;
                 document.getElementById('ble-device-name').className = 'text-[11px] font-bold text-emerald-400 truncate mt-0.5';
                 document.getElementById('ble-live-dot').className = 'w-3 h-3 rounded-full bg-emerald-400 animate-pulse flex-shrink-0';
@@ -2171,7 +2592,6 @@
                 try {
                     services = await server.getPrimaryServices();
                 } catch (srvErr) {
-                    // Androidで接続直後にサービス取得が空振りするケースへの1秒待機リトライ
                     await new Promise(r => setTimeout(r, 1000));
                     services = await server.getPrimaryServices();
                 }
@@ -2183,6 +2603,7 @@
                         bleIsEufyDevice = false;
                         if (!device.name) {
                             document.getElementById('ble-text').textContent = 'A&D BLEはかり 接続済';
+                            if (mixBleBtn) mixBleBtn.textContent = 'A&D BLEはかり 接続済';
                             document.getElementById('ble-device-name').textContent = '接続中: A&D BLEはかり';
                         }
                     }
@@ -2223,7 +2644,6 @@
                 const errMsg = String((e && e.message) || '');
                 const fullErr = `${errName} ${errMsg}`;
 
-                // ユーザーが選択画面を閉じた・キャンセルした場合
                 if (errName === 'NotFoundError' || /cancel|abort|dismiss/i.test(fullErr)) {
                     showToast('はかりの選択をキャンセルしました');
                     return;
@@ -2231,7 +2651,6 @@
 
                 resetBleConnectedUI();
 
-                // OS別の具体的なエラー案内
                 if (isIOS) {
                     showToast(`iPhone接続エラー: 設定からBluefyのBluetooth許可を確認してください (${errName || '接続失敗'})`);
                 } else if (isAndroid) {
@@ -2315,9 +2734,10 @@
 
         function renderAll() {
             updateBleAutoTargetOptions();
+            renderMixPresets();
             document.getElementById('project-count-badge').textContent = `${appState.projects.length} 件`;
 
-            // TAB 1: 登録済み案件一覧（閲覧専用アコーディオン形式・編集不可）
+            // TAB 1: 登録済み案件一覧
             const pList = document.getElementById('projects-list');
             if (appState.projects.length === 0) {
                 pList.innerHTML = '<div class="text-center py-10 text-gray-500 text-xs font-bold uppercase tracking-wider bg-dark-900/60 rounded-2xl border border-dark-800">No Registered Projects</div>';
@@ -2327,7 +2747,6 @@
                     const statusText = p.status || '施工予定';
                     return `
                     <div class="bg-dark-900 border ${isOpen ? 'border-gold-500/60' : 'border-dark-700/90 hover:border-dark-600'} rounded-2xl transition shadow-lg overflow-hidden">
-                        <!-- 常時表示されるコンパクトヘッダー（件名・ステータス・着工日・住所） -->
                         <div onclick="toggleProjectCard('${p.id}')" class="p-4 md:p-5 flex items-center justify-between gap-3 cursor-pointer select-none active:bg-dark-850 transition">
                             <div class="min-w-0 flex-1 space-y-1">
                                 <div class="flex items-center gap-2 flex-wrap">
@@ -2345,7 +2764,6 @@
                             </div>
                         </div>
 
-                        <!-- タップで展開する閲覧専用詳細パネル -->
                         <div class="${isOpen ? 'block' : 'hidden'} border-t border-dark-800 p-4 md:p-5 space-y-3.5 bg-dark-900/50">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="text-xs font-extrabold text-gray-400">施工ステータス</span>
@@ -2490,7 +2908,7 @@
                 `}).join('');
             }
 
-            // TAB 3: 顧客・施工管理
+            // TAB 4: 顧客・施工管理
             updateYearFilterOptions();
             const cGrid = document.getElementById('customers-grid');
             if (appState.projects.length === 0) {
