@@ -519,12 +519,13 @@
 
                 <!-- 入力・ライブ計測＆計算結果パネル -->
                 <div class="bg-dark-900 border border-dark-700/90 rounded-2xl p-4 md:p-6 space-y-5 shadow-2xl">
-                    <!-- はかり連動入力欄（風袋引きボタンをすぐ横に配置） -->
+                    <!-- はかり連動入力欄（風袋引き・主剤ロックボタン付き） -->
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-dark-950 border border-dark-800 rounded-2xl p-4">
                         <div class="space-y-1">
-                            <div class="flex items-center gap-2">
+                            <div class="flex items-center gap-2 flex-wrap">
                                 <span id="mix-live-dot" class="w-2.5 h-2.5 rounded-full bg-gray-600"></span>
                                 <span id="mix-input-title" class="text-sm font-black text-white">主剤の重さ (kg)</span>
+                                <span id="mix-lock-badge" class="hidden text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-300">ロック中（硬化剤計量）</span>
                             </div>
                             <p id="mix-input-hint" class="text-[11px] text-gray-400">はかりの数値が自動反映されます（手入力もOK）</p>
                         </div>
@@ -534,6 +535,13 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4" />
                                 </svg>
                                 <span>風袋引き(0化)</span>
+                            </button>
+
+                            <button type="button" id="mix-lock-btn" onclick="toggleMixBaseLock()" title="主剤の計算結果を固定したまま風袋引き(0化)して硬化剤を量る" class="bg-dark-850 hover:bg-dark-800 active:scale-95 border border-gold-500/60 text-gold-300 font-extrabold text-xs px-3 py-2.5 rounded-xl transition flex items-center gap-1 whitespace-nowrap">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                </svg>
+                                <span id="mix-lock-btn-text">主剤ロック（硬化剤計量）</span>
                             </button>
 
                             <label id="mix-ble-sync-label" class="flex items-center gap-1.5 cursor-pointer select-none bg-dark-900 border border-dark-700 rounded-lg px-2.5 py-2.5">
@@ -809,6 +817,7 @@
         let mixRatioA = 9;
         let mixRatioB = 1;
         let mixThinnerPct = 0;
+        let mixBaseLocked = false;
 
         // ==========================================
         // 確定ビープ音（Web Audio API: ピピッ！→ ピー）
@@ -838,11 +847,10 @@
                 if (!audioCtx) return;
 
                 const now = audioCtx.currentTime;
-                // 音のパターン: [開始秒, 長さ(秒), 音の高さ(Hz)]
                 const notes = [
-                    [0.00, 0.08, 1800], // ピッ
-                    [0.12, 0.08, 1800], // ピッ！
-                    [0.26, 0.35, 2200]  // ピー（少し高めで長め）
+                    [0.00, 0.08, 1800],
+                    [0.12, 0.08, 1800],
+                    [0.26, 0.35, 2200]
                 ];
 
                 notes.forEach(([startOffset, duration, freq]) => {
@@ -1335,7 +1343,7 @@
                 titleEl.textContent = '主剤の重さ (kg)';
                 hintEl.textContent = 'はかりの数値が自動反映されます（手入力もOK）';
                 if (syncLabel) syncLabel.classList.remove('hidden');
-                if (bleLatestWeightKg !== null) {
+                if (!mixBaseLocked && bleLatestWeightKg !== null) {
                     const el = document.getElementById('mix-base-input');
                     if (el) el.value = bleLatestWeightKg;
                 }
@@ -1409,9 +1417,54 @@
             updateMixCalculation();
         }
 
+        function toggleMixBaseLock() {
+            if (!mixBaseLocked) {
+                const inputEl = document.getElementById('mix-base-input');
+                const val = parseFloat(inputEl?.value);
+                if (isNaN(val) || val <= 0) {
+                    return showToast('先に主剤の重さを量るか入力してください');
+                }
+                mixBaseLocked = true;
+                if (inputEl) inputEl.readOnly = true;
+
+                const btn = document.getElementById('mix-lock-btn');
+                const btnText = document.getElementById('mix-lock-btn-text');
+                const badge = document.getElementById('mix-lock-badge');
+                if (btn) btn.className = 'bg-amber-500 hover:bg-amber-400 active:scale-95 border border-amber-400 text-dark-950 font-black text-xs px-3 py-2.5 rounded-xl transition flex items-center gap-1 whitespace-nowrap';
+                if (btnText) btnText.textContent = 'ロック解除';
+                if (badge) badge.classList.remove('hidden');
+
+                // 目標値を固定したまま無音で風袋引き（0化）
+                sendBleScaleCommand('TARE');
+                showToast('主剤を固定して0化しました。そのまま硬化剤を注いでください');
+            } else {
+                mixBaseLocked = false;
+                const inputEl = document.getElementById('mix-base-input');
+                if (inputEl) inputEl.readOnly = false;
+
+                const btn = document.getElementById('mix-lock-btn');
+                const btnText = document.getElementById('mix-lock-btn-text');
+                const badge = document.getElementById('mix-lock-badge');
+                if (btn) btn.className = 'bg-dark-850 hover:bg-dark-800 active:scale-95 border border-gold-500/60 text-gold-300 font-extrabold text-xs px-3 py-2.5 rounded-xl transition flex items-center gap-1 whitespace-nowrap';
+                if (btnText) btnText.textContent = '主剤ロック（硬化剤計量）';
+                if (badge) badge.classList.add('hidden');
+                showToast('主剤ロックを解除しました');
+            }
+        }
+
         function resetMixInputs() {
+            mixBaseLocked = false;
             const el = document.getElementById('mix-base-input');
-            if (el) el.value = '';
+            if (el) {
+                el.readOnly = false;
+                el.value = '';
+            }
+            const btn = document.getElementById('mix-lock-btn');
+            const btnText = document.getElementById('mix-lock-btn-text');
+            const badge = document.getElementById('mix-lock-badge');
+            if (btn) btn.className = 'bg-dark-850 hover:bg-dark-800 active:scale-95 border border-gold-500/60 text-gold-300 font-extrabold text-xs px-3 py-2.5 rounded-xl transition flex items-center gap-1 whitespace-nowrap';
+            if (btnText) btnText.textContent = '主剤ロック（硬化剤計量）';
+            if (badge) badge.classList.add('hidden');
             updateMixCalculation();
         }
 
@@ -2273,8 +2326,8 @@
             }
             updateBleNetWeightPreview();
 
-            // 2液調合タブの連動がONならリアルタイム反映
-            if (mixMode === 'from_base' && document.getElementById('mix-ble-sync-toggle')?.checked) {
+            // 2液調合タブの連動がONかつ主剤ロック中でなければリアルタイム反映
+            if (mixMode === 'from_base' && !mixBaseLocked && document.getElementById('mix-ble-sync-toggle')?.checked) {
                 const mixInput = document.getElementById('mix-base-input');
                 if (mixInput && document.activeElement !== mixInput) {
                     mixInput.value = bleLatestWeightKg;
@@ -2399,7 +2452,21 @@
             if (bleRawWeightKg !== null) {
                 bleSoftZeroOffsetKg = bleRawWeightKg;
                 bleLastCommittedKey = '';
-                setBleLiveWeight(bleRawWeightKg, true);
+                // 風袋引き直後は無音にして、次に重さが変化して安定した時だけ鳴らす
+                bleBeepPlayedForCurrentStable = true;
+                bleLatestWeightKg = 0;
+                const input = document.getElementById('ble-live-weight-input');
+                if (input && document.activeElement !== input) {
+                    input.value = 0;
+                }
+                updateBleNetWeightPreview();
+                if (mixMode === 'from_base' && !mixBaseLocked && document.getElementById('mix-ble-sync-toggle')?.checked) {
+                    const mixInput = document.getElementById('mix-base-input');
+                    if (mixInput && document.activeElement !== mixInput) {
+                        mixInput.value = 0;
+                        updateMixCalculation();
+                    }
+                }
             }
 
             if (hardwareSent) {
