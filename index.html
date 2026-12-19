@@ -1,28 +1,3195 @@
-<!-- はかり連動入力欄（風袋引きボタンをすぐ横に配置） -->
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-dark-950 border border-dark-800 rounded-2xl p-4">
-    <div class="space-y-1">
-        <div class="flex items-center gap-2">
-            <span id="mix-live-dot" class="w-2.5 h-2.5 rounded-full bg-gray-600"></span>
-            <span id="mix-input-title" class="text-sm font-black text-white">主剤の重さ (kg)</span>
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Paint Management Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans JP', 'sans-serif'],
+                    },
+                    colors: {
+                        dark: {
+                            950: '#070709',
+                            900: '#0f1014',
+                            850: '#15171e',
+                            800: '#1c1f28',
+                            700: '#282c38',
+                            600: '#373d4e'
+                        },
+                        gold: {
+                            300: '#fcd34d',
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                            700: '#b45309'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Firebase SDK (Compat) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <style>
+        body {
+            background-color: #070709;
+            color: #f3f4f6;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .tab-panel.hidden {
+            display: none !important;
+        }
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.85) sepia(1) saturate(3) hue-rotate(5deg);
+            cursor: pointer;
+        }
+        .glass-panel {
+            background: rgba(15, 16, 20, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .gold-glow {
+            box-shadow: 0 0 25px -5px rgba(245, 158, 11, 0.25);
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row pb-24 md:pb-0 selection:bg-gold-500 selection:text-dark-950">
+
+    <!-- Desktop Sidebar -->
+    <aside class="hidden md:flex md:w-72 md:flex-col md:fixed md:inset-y-0 bg-dark-900 border-r border-dark-700/80 z-30">
+        <div class="p-6 border-b border-dark-700/80">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-400 via-gold-500 to-gold-700 flex items-center justify-center text-dark-950 shadow-lg gold-glow flex-shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-black text-white tracking-tight text-base leading-tight">Paint Management Pro</h1>
+                    <span class="text-[10px] font-bold tracking-wider text-gold-400 block mt-0.5">現場・在庫・施工管理システム</span>
+                </div>
+            </div>
         </div>
-        <p id="mix-input-hint" class="text-[11px] text-gray-400">はかりの数値が自動反映されます（手入力もOK）</p>
-    </div>
-    <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="sendBleScaleCommand('TARE')" title="現在の計測値を基準に風袋引き（0化）する" class="bg-dark-850 hover:bg-dark-800 active:scale-95 border border-amber-500/50 text-amber-300 font-extrabold text-xs px-3 py-2.5 rounded-xl transition flex items-center gap-1 whitespace-nowrap">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4" />
+
+        <nav class="flex-1 p-5 space-y-2.5">
+            <button id="nav-projects" onclick="switchTab('projects')" class="w-full flex items-center gap-3.5 px-4 py-3.5 rounded-xl font-bold text-sm transition-all bg-gradient-to-r from-gold-500 to-gold-600 text-dark-950 shadow-lg shadow-gold-500/20">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <span>案件登録</span>
+            </button>
+
+            <button id="nav-materials" onclick="switchTab('materials')" class="w-full flex items-center gap-3.5 px-4 py-3.5 rounded-xl font-bold text-sm transition-all text-gray-400 hover:bg-dark-800 hover:text-white">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                </svg>
+                <span>材料・在庫管理</span>
+            </button>
+
+            <button id="nav-mix" onclick="switchTab('mix')" class="w-full flex items-center gap-3.5 px-4 py-3.5 rounded-xl font-bold text-sm transition-all text-gray-400 hover:bg-dark-800 hover:text-white">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                </svg>
+                <span>2液調合</span>
+            </button>
+
+            <button id="nav-customers" onclick="switchTab('customers')" class="w-full flex items-center gap-3.5 px-4 py-3.5 rounded-xl font-bold text-sm transition-all text-gray-400 hover:bg-dark-800 hover:text-white">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                </svg>
+                <span>顧客・施工管理</span>
+            </button>
+        </nav>
+
+        <div class="p-5 border-t border-dark-700/80 space-y-2.5">
+            <div class="bg-dark-850 rounded-xl p-3.5 border border-dark-700/80 space-y-1">
+                <div class="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Licensed Workspace</div>
+                <div id="sidebar-group-label" class="text-xs font-bold text-gold-400 truncate">ID未認証</div>
+                <div id="sidebar-pin-label" class="text-[11px] font-bold text-gray-500">認証状態: 未ログイン</div>
+            </div>
+            <div class="text-center space-y-1">
+                <button type="button" onclick="openTermsModal()" class="text-[11px] font-bold text-gray-400 hover:text-gold-400 underline underline-offset-2 transition">
+                    利用規約・無断複製禁止事項
+                </button>
+                <div class="text-[10px] text-gray-500 leading-tight">© 2026 Paint Management Pro.<br>無断複製・転載・再配布禁止</div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 md:pl-72 flex flex-col min-h-screen">
+        <!-- Top Sync Header -->
+        <header class="sticky top-0 z-20 glass-panel border-b border-dark-700/80 px-4 md:px-8 py-3">
+            <div class="max-w-6xl mx-auto space-y-2.5">
+                <!-- Mobile App Title Row -->
+                <div class="flex md:hidden items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-gold-400 via-gold-500 to-gold-700 text-dark-950 flex items-center justify-center shadow gold-glow">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+                            </svg>
+                        </div>
+                        <span class="font-black text-white text-base tracking-tight">Paint Management Pro</span>
+                    </div>
+                    <div id="sync-status-mob" class="text-[11px] font-bold text-gold-400 bg-dark-850 border border-dark-700 px-2.5 py-1 rounded-full flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-gold-400"></span>
+                        <span>未認証</span>
+                    </div>
+                </div>
+
+                <!-- Group + 4-Digit PIN Sync Bar -->
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center bg-dark-850 border border-dark-700 rounded-xl p-1 w-full md:w-auto gap-1">
+                        <span class="text-[11px] font-bold text-gray-400 pl-2 pr-1 whitespace-nowrap">企業ID</span>
+                        <input id="group-input" type="text" value="" placeholder="発行されたIDを入力" class="min-w-0 bg-dark-950 border border-dark-700 rounded-lg px-2.5 py-1 text-xs text-white font-bold flex-1 md:w-44 focus:outline-none focus:border-gold-500">
+                        <span class="text-[11px] font-bold text-gray-400 pl-1.5 pr-0.5 whitespace-nowrap">PIN</span>
+                        <input id="pin-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="4桁" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 4)" class="w-16 flex-shrink-0 bg-dark-950 border border-dark-700 rounded-lg px-2 py-1 text-center text-xs text-gold-400 font-black tracking-widest focus:outline-none focus:border-gold-500">
+                        <button onclick="changeGroup()" class="flex-shrink-0 bg-gold-500 hover:bg-gold-400 text-dark-950 font-extrabold text-xs px-3 py-1 rounded-lg transition whitespace-nowrap">認証・同期</button>
+                    </div>
+                    <div id="sync-status" class="hidden md:flex text-xs font-bold text-gold-400 bg-dark-850 border border-dark-700 px-3 py-1.5 rounded-full items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-gold-400"></span>
+                        <span>発行された企業IDとPINを入力してください</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="max-w-6xl w-full mx-auto p-4 md:p-8 flex-1">
+
+            <!-- TAB 1: 案件登録 -->
+            <section id="tab-projects" class="tab-panel space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-dark-700/80 pb-4">
+                    <div>
+                        <span class="text-xs font-extrabold tracking-widest text-gold-400 uppercase">Project Registration</span>
+                        <h2 class="text-2xl md:text-3xl font-black text-white tracking-tight mt-0.5">案件登録</h2>
+                    </div>
+                    <p class="text-xs text-gray-400">新規現場の顧客情報・工程日程・現場写真を登録</p>
+                </div>
+
+                <form id="project-form" onsubmit="addProject(event)" class="bg-dark-900 border border-dark-700/90 rounded-2xl p-5 md:p-7 space-y-5 shadow-2xl">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-1.5">顧客名・現場名称 <span class="text-gold-400">*</span></label>
+                            <input id="proj-name" type="text" required placeholder="例：山田様邸 外壁・屋根塗装工事" class="w-full bg-dark-950 border border-dark-700 rounded-xl px-4 py-3 text-white text-sm font-medium focus:outline-none focus:border-gold-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-1.5">現場住所・エリア</label>
+                            <input id="proj-address" type="text" placeholder="例：東京都新宿区、神奈川県横浜市" class="w-full bg-dark-950 border border-dark-700 rounded-xl px-4 py-3 text-white text-sm font-medium focus:outline-none focus:border-gold-500 transition">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-dark-850/70 p-4 rounded-xl border border-dark-700/70">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-400 mb-1.5">見積提出日</label>
+                            <input id="proj-est-date" type="date" class="w-full bg-dark-950 border border-dark-700 rounded-xl px-3.5 py-2.5 text-white text-sm font-medium focus:outline-none focus:border-gold-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-400 mb-1.5">着工予定日</label>
+                            <input id="proj-start-date" type="date" class="w-full bg-dark-950 border border-dark-700 rounded-xl px-3.5 py-2.5 text-white text-sm font-medium focus:outline-none focus:border-gold-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-400 mb-1.5">完工予定日</label>
+                            <input id="proj-end-date" type="date" class="w-full bg-dark-950 border border-dark-700 rounded-xl px-3.5 py-2.5 text-white text-sm font-medium focus:outline-none focus:border-gold-500">
+                        </div>
+                    </div>
+
+                    <!-- 現場写真登録エリア -->
+                    <div class="bg-dark-850/70 border border-dark-700/80 rounded-xl p-4 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <label class="block text-xs font-bold text-gray-300 uppercase tracking-wider">現場写真の添付（外観、気になる箇所など）</label>
+                                <span class="text-[11px] text-gray-500 block truncate">※写真は4枚まで（登録後、現場アルバムへ自動反映）</span>
+                            </div>
+                            <label class="flex-shrink-0 cursor-pointer bg-dark-800 hover:bg-dark-700 text-gold-400 border border-gold-500/40 font-bold text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                                </svg>
+                                <span>写真を選択</span>
+                                <input id="proj-photos-input" type="file" accept="image/*" multiple class="hidden" onchange="handleNewProjectPhotos(this)">
+                            </label>
+                        </div>
+                        <div id="new-proj-photo-preview" class="grid grid-cols-4 sm:grid-cols-6 gap-2 empty:hidden pt-1"></div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-1.5">現場メモ・特記事項</label>
+                        <textarea id="proj-notes" rows="2" placeholder="足場架設日、付帯部仕様、近隣挨拶・鍵保管場所など" class="w-full bg-dark-950 border border-dark-700 rounded-xl px-4 py-3 text-white text-sm font-medium focus:outline-none focus:border-gold-500 transition"></textarea>
+                    </div>
+
+                    <div class="pt-1">
+                        <button type="submit" class="w-full bg-gradient-to-r from-gold-400 via-gold-500 to-gold-600 hover:from-gold-300 hover:to-gold-500 text-dark-950 font-black py-3.5 rounded-xl shadow-lg shadow-gold-500/20 transition text-sm tracking-wide uppercase">
+                            案件を登録する
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Registered Projects Summary -->
+                <div class="space-y-3 pt-2">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-sm font-extrabold uppercase tracking-wider text-gray-400">登録済み案件一覧</h3>
+                            <p class="text-[11px] text-gray-500 mt-0.5">タップして登録内容を確認（編集は「顧客・施工管理」画面で行えます）</p>
+                        </div>
+                        <span id="project-count-badge" class="text-xs font-bold text-gold-400 bg-dark-850 border border-dark-700 px-2.5 py-0.5 rounded-full">0 件</span>
+                    </div>
+                    <div id="projects-list" class="space-y-2.5"></div>
+                </div>
+            </section>
+
+            <!-- TAB 2: 材料・在庫管理 -->
+            <section id="tab-materials" class="tab-panel hidden space-y-5">
+                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-dark-700/80 pb-4">
+                    <div>
+                        <span class="text-xs font-extrabold tracking-widest text-gold-400 uppercase">Inventory &amp; Smart BLE Scale</span>
+                        <h2 class="text-2xl md:text-3xl font-black text-white tracking-tight mt-0.5">材料・在庫管理</h2>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="connectBLE(false)" id="ble-btn" class="bg-gradient-to-r from-gold-500/20 to-gold-600/20 hover:from-gold-500/30 hover:to-gold-600/30 border border-gold-500/70 text-gold-300 font-extrabold text-xs px-3.5 py-2.5 rounded-xl transition flex items-center gap-2 shadow">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
+                            </svg>
+                            <span id="ble-text">はかり接続</span>
+                        </button>
+                        <button type="button" onclick="connectBLE(true)" title="標準一覧に出ない新しいはかりを全デバイスから検索" class="bg-dark-850 hover:bg-dark-800 border border-sky-500/40 text-sky-300 font-extrabold text-xs px-3 py-2.5 rounded-xl transition flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+                            </svg>
+                            <span>全機器検索</span>
+                        </button>
+                        <button type="button" onclick="disconnectBLE()" id="ble-disconnect-btn" disabled title="はかりのBluetooth接続を切断・キャンセル" class="bg-dark-850 border border-dark-700 text-gray-500 opacity-50 cursor-not-allowed font-extrabold text-xs px-3 py-2.5 rounded-xl transition flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                            <span>切断</span>
+                        </button>
+                        <button onclick="exportCSV()" class="bg-dark-850 hover:bg-dark-800 border border-dark-700 text-gray-200 font-bold text-xs px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                            </svg>
+                            <span>CSV出力</span>
+                        </button>
+                        <button onclick="copyInventoryList()" class="bg-gold-500 hover:bg-gold-400 text-dark-950 font-extrabold text-xs px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                            </svg>
+                            <span>リストコピー</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 高機能BLEデジタルはかり -->
+                <div id="ble-live-bar" class="bg-dark-900 border border-dark-700/90 rounded-2xl p-4 space-y-3.5 shadow-xl">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span id="ble-live-dot" class="w-3 h-3 rounded-full bg-gray-600 flex-shrink-0"></span>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-xs font-extrabold text-white">BLEスマートはかり連携</span>
+                                    <span id="ble-stability-badge" class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-dark-850 border border-dark-700 text-gray-400">待機中</span>
+                                </div>
+                                <div id="ble-device-name" class="text-[11px] font-bold text-gray-500 truncate mt-0.5">未接続</div>
+                            </div>
+                        </div>
+
+                        <div id="ble-net-weight-box" class="flex items-center justify-between sm:justify-end gap-3 bg-dark-950 border-2 border-emerald-500/60 rounded-2xl px-4 py-2.5 shadow-[0_0_25px_-5px_rgba(16,185,129,0.3)] sm:ml-auto transition-all">
+                            <div class="text-left sm:text-right">
+                                <span id="ble-net-weight-label" class="text-xs font-black text-emerald-300 block leading-tight tracking-wide">正味重量（自動計算）</span>
+                                <span id="ble-tare-offset-note" class="text-[11px] font-bold text-emerald-400/90 block mt-0.5">風袋差し引き: 0kg</span>
+                            </div>
+                            <div class="flex items-baseline gap-1 pl-2">
+                                <span id="ble-net-weight-display" class="text-4xl md:text-5xl font-black text-emerald-300 tracking-tight tabular-nums leading-none drop-shadow-[0_0_12px_rgba(52,211,153,0.45)]">--.-</span>
+                                <span class="text-base md:text-lg font-black text-emerald-400">kg</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-dark-950/90 border border-dark-800 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 flex-1 min-w-[220px]">
+                            <span class="text-[11px] font-extrabold text-gold-400 whitespace-nowrap flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                </svg>
+                                自動格納先:
+                            </span>
+                            <select id="ble-auto-target" onchange="onBleAutoTargetChange()" class="bg-dark-900 border border-dark-700 rounded-lg px-2.5 py-1.5 text-xs font-extrabold text-white focus:outline-none focus:border-gold-500 flex-1 min-w-0 truncate">
+                                <option value="new_form">新規登録フォームの「重さ欄」へ自動入力</option>
+                                <option value="none">自動格納しない（モニター表示のみ）</option>
+                            </select>
+                        </div>
+
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <label class="flex items-center gap-1.5 cursor-pointer select-none bg-dark-900 border border-dark-700 rounded-lg px-2.5 py-1.5">
+                                <input id="ble-stable-only-toggle" type="checkbox" checked class="accent-gold-500 w-3.5 h-3.5 rounded">
+                                <span class="text-[11px] font-bold text-gray-300 whitespace-nowrap">数値が安定したら自動確定</span>
+                            </label>
+
+                            <label class="flex items-center gap-1.5 cursor-pointer select-none bg-dark-900 border border-dark-700 rounded-lg px-2.5 py-1.5">
+                                <input id="ble-beep-toggle" type="checkbox" checked class="accent-sky-400 w-3.5 h-3.5 rounded">
+                                <span class="text-[11px] font-bold text-sky-300 whitespace-nowrap">確定音</span>
+                            </label>
+
+                            <button type="button" onclick="playBeepPattern()" title="ピピッ！ピーの確定音をテスト再生" class="bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-300 font-bold text-[11px] px-2.5 py-1.5 rounded-lg transition whitespace-nowrap">
+                                テスト音
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1 border-t border-dark-800/80">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <button type="button" onclick="sendBleScaleCommand('TARE')" title="現在の計測値を基準に風袋引き（0化）する" class="bg-dark-850 hover:bg-dark-800 active:scale-95 border border-amber-500/40 text-amber-300 font-extrabold text-[11px] px-2.5 py-1.5 rounded-xl transition flex items-center gap-1 whitespace-nowrap">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4" />
+                                </svg>
+                                <span>風袋引き(0化)</span>
+                            </button>
+
+                            <div class="flex items-center gap-1 bg-dark-950 border border-dark-700 rounded-xl px-2.5 py-1.5">
+                                <span class="text-[11px] font-bold text-gold-400 whitespace-nowrap">缶を引く:</span>
+                                <select id="ble-can-tare" onchange="onBleCanTareChange()" class="bg-transparent text-xs font-extrabold text-white focus:outline-none">
+                                    <option value="0" data-label="" class="bg-dark-900 text-white">なし（0kg）</option>
+                                    <option value="1.1" data-label="18L缶" class="bg-dark-900 text-white">18L缶（-1.1kg）</option>
+                                    <option value="0.85" data-label="10L缶" class="bg-dark-900 text-white">10L缶（-0.85kg）</option>
+                                    <option value="0.58" data-label="6L缶(1/3)" class="bg-dark-900 text-white">6L缶(1/3)（-0.58kg）</option>
+                                    <option value="0.38" data-label="4L丸缶" class="bg-dark-900 text-white">4L丸缶（-0.38kg）</option>
+                                    <option value="0.38" data-label="4L角缶" class="bg-dark-900 text-white">4L角缶（-0.38kg）</option>
+                                    <option value="0.24" data-label="2L縦缶" class="bg-dark-900 text-white">2L縦缶（-0.24kg）</option>
+                                    <option value="1" data-label="プラペール缶" class="bg-dark-900 text-white">プラペール缶（-1kg）</option>
+                                    <option value="1.65" data-label="鉄ペール缶" class="bg-dark-900 text-white">鉄ペール缶（-1.65kg）</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 ml-auto">
+                            <div class="flex items-baseline gap-1.5 bg-sky-500/10 border border-sky-400/50 rounded-xl px-3.5 py-1.5">
+                                <span class="text-xs font-extrabold text-sky-300 mr-0.5">計測値:</span>
+                                <input id="ble-live-weight-input" type="number" step="0.0001" placeholder="--.-" oninput="onManualScaleInput(this.value)" class="w-28 bg-transparent text-right text-xl md:text-2xl font-black text-sky-300 placeholder-sky-500/50 tabular-nums focus:outline-none">
+                                <span class="text-sm font-black text-sky-400">kg</span>
+                            </div>
+                            <button type="button" onclick="applyBleWeightToNewForm()" title="缶の重さを引いた正味重量を新規登録欄へ入力" class="bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/60 text-emerald-300 font-extrabold text-xs px-3 py-2 rounded-xl transition whitespace-nowrap">
+                                新規欄へ反映
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add Material Form -->
+                <form onsubmit="addMaterial(event)" class="bg-dark-900 border border-dark-700/90 rounded-2xl p-4 md:p-5 space-y-3 shadow-xl">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">メーカー名</label>
+                            <input id="mat-maker" type="text" placeholder="例：日本ペイント / エスケー化研 / 関西ペイント" class="w-full bg-dark-950 border border-dark-700 rounded-xl px-3.5 py-2 text-white text-sm font-medium focus:outline-none focus:border-gold-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">塗料・材料名 <span class="text-gold-400">*</span></label>
+                            <input id="mat-name" type="text" required placeholder="例：ファインSi / パーフェクトトップ" class="w-full bg-dark-950 border border-dark-700 rounded-xl px-3.5 py-2 text-white text-sm font-medium focus:outline-none focus:border-gold-500">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                        <div class="sm:col-span-4">
+                            <label class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">色番号・カラー</label>
+                            <input id="mat-color" type="text" placeholder="例：N-90 / 22-90B / 艶消し黒" class="w-full bg-dark-950 border border-dark-700 rounded-xl px-3.5 py-2 text-white text-sm font-medium focus:outline-none focus:border-gold-500">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">缶の重さ差し引き</label>
+                            <select id="mat-form-can-tare" onchange="updateNewFormNetPreview()" class="w-full bg-dark-950 border border-dark-700 rounded-xl px-3 py-2 text-gold-400 text-xs font-extrabold focus:outline-none focus:border-gold-500 h-[38px]">
+                                <option value="0" data-label="">なし（正味そのまま）</option>
+                                <option value="1.1" data-label="18L缶">18L缶（-1.1kg）</option>
+                                <option value="0.85" data-label="10L缶">10L缶（-0.85kg）</option>
+                                <option value="0.58" data-label="6L缶(1/3)">6L缶(1/3)（-0.58kg）</option>
+                                <option value="0.38" data-label="4L丸缶">4L丸缶（-0.38kg）</option>
+                                <option value="0.38" data-label="4L角缶">4L角缶（-0.38kg）</option>
+                                <option value="0.24" data-label="2L縦缶">2L縦缶（-0.24kg）</option>
+                                <option value="1" data-label="プラペール缶">プラペール缶（-1kg）</option>
+                                <option value="1.65" data-label="鉄ペール缶">鉄ペール缶（-1.65kg）</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-3">
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider">重さ (kg) <span class="text-gold-400">*</span></label>
+                                <span id="mat-form-net-hint" class="text-[10px] font-bold text-emerald-400"></span>
+                            </div>
+                            <input id="mat-weight" type="number" step="0.0001" required oninput="updateNewFormNetPreview()" placeholder="例：14.5" class="w-full bg-dark-950 border border-dark-700 rounded-xl px-3.5 py-2 text-white text-sm font-bold focus:outline-none focus:border-gold-500">
+                        </div>
+                        <div class="sm:col-span-2 flex items-end">
+                            <button type="submit" class="w-full bg-gradient-to-r from-gold-400 to-gold-600 hover:from-gold-300 hover:to-gold-500 text-dark-950 font-black rounded-xl py-2 text-sm transition whitespace-nowrap">
+                                追加
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- 在庫一覧ヘッダー -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div class="flex items-center gap-2">
+                        <h3 class="text-sm font-extrabold uppercase tracking-wider text-gray-400">登録済み在庫一覧</h3>
+                        <span id="material-count-badge" class="text-xs font-bold text-gold-400 bg-dark-850 border border-dark-700 px-2.5 py-0.5 rounded-full">0 件</span>
+                    </div>
+
+                    <div class="flex items-center bg-dark-900 border border-dark-700 rounded-xl px-3 py-1.5">
+                        <span class="text-[11px] font-bold text-gray-400 mr-2 whitespace-nowrap">並べ替え:</span>
+                        <select id="material-sort" onchange="renderAll()" class="bg-transparent text-xs font-extrabold text-gold-400 focus:outline-none">
+                            <option value="newest" class="bg-dark-900 text-white">登録新しい順</option>
+                            <option value="kana" class="bg-dark-900 text-white">あいうえお順（材料名）</option>
+                            <option value="maker" class="bg-dark-900 text-white">メーカー順</option>
+                            <option value="weight_desc" class="bg-dark-900 text-white">数量多い順（kg）</option>
+                            <option value="weight_asc" class="bg-dark-900 text-white">数量少ない順（kg）</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="materials-list" class="space-y-2"></div>
+            </section>
+
+            <!-- TAB 3: 2液調合（主剤・硬化剤・シンナー） -->
+            <section id="tab-mix" class="tab-panel hidden space-y-5">
+                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-dark-700/80 pb-4">
+                    <div>
+                        <span class="text-xs font-extrabold tracking-widest text-gold-400 uppercase">2-Component Mixing Calculator</span>
+                        <h2 class="text-2xl md:text-3xl font-black text-white tracking-tight mt-0.5">2液調合（主剤・硬化剤）</h2>
+                        <p class="text-xs text-gray-400 mt-1">A&amp;Dはかり連動（0.0001kg単位）・配合比ワンタップ計算</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="connectBLE(false)" class="bg-gradient-to-r from-gold-500/20 to-gold-600/20 hover:from-gold-500/30 hover:to-gold-600/30 border border-gold-500/70 text-gold-300 font-extrabold text-xs px-3.5 py-2.5 rounded-xl transition flex items-center gap-2 shadow">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
+                            </svg>
+                            <span id="mix-ble-btn-text">はかり接続</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 配合比・モード設定パネル -->
+                <div class="bg-dark-900 border border-dark-700/90 rounded-2xl p-4 md:p-5 space-y-4 shadow-xl">
+                    <!-- 計量モード切替 -->
+                    <div class="grid grid-cols-2 gap-2 bg-dark-950 p-1 rounded-xl border border-dark-800">
+                        <button type="button" id="mix-mode-base-btn" onclick="setMixMode('from_base')" class="py-2.5 rounded-lg text-xs font-black transition bg-gold-500 text-dark-950 shadow">
+                            主剤からはかり計算
+                        </button>
+                        <button type="button" id="mix-mode-total-btn" onclick="setMixMode('from_total')" class="py-2.5 rounded-lg text-xs font-black transition text-gray-400 hover:text-white">
+                            作りたい合計量から逆算
+                        </button>
+                    </div>
+
+                    <!-- 配合比ワンタップボタン -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-gray-300 uppercase tracking-wider">配合比（主剤 : 硬化剤）</span>
+                            <span id="mix-ratio-label" class="text-xs font-black text-gold-400">現在：9 : 1</span>
+                        </div>
+                        <div class="grid grid-cols-5 sm:grid-cols-6 gap-2">
+                            <button type="button" onclick="setMixRatio(9, 1)" data-ratio="9:1" class="mix-ratio-btn py-2.5 rounded-xl font-black text-sm border transition bg-gold-500 text-dark-950 border-gold-400">9:1</button>
+                            <button type="button" onclick="setMixRatio(7, 1)" data-ratio="7:1" class="mix-ratio-btn py-2.5 rounded-xl font-black text-sm border transition bg-dark-850 text-gray-200 border-dark-700 hover:border-gold-500/50">7:1</button>
+                            <button type="button" onclick="setMixRatio(5, 1)" data-ratio="5:1" class="mix-ratio-btn py-2.5 rounded-xl font-black text-sm border transition bg-dark-850 text-gray-200 border-dark-700 hover:border-gold-500/50">5:1</button>
+                            <button type="button" onclick="setMixRatio(4, 1)" data-ratio="4:1" class="mix-ratio-btn py-2.5 rounded-xl font-black text-sm border transition bg-dark-850 text-gray-200 border-dark-700 hover:border-gold-500/50">4:1</button>
+                            <button type="button" onclick="setMixRatio(3, 1)" data-ratio="3:1" class="mix-ratio-btn py-2.5 rounded-xl font-black text-sm border transition bg-dark-850 text-gray-200 border-dark-700 hover:border-gold-500/50">3:1</button>
+                            <div class="col-span-5 sm:col-span-1 flex items-center gap-1 bg-dark-950 border border-dark-700 rounded-xl px-2 py-1.5">
+                                <input id="mix-ratio-a" type="number" step="0.1" min="0.1" value="9" oninput="onCustomMixRatioInput()" class="w-full bg-transparent text-center text-xs font-black text-white focus:outline-none">
+                                <span class="text-gold-400 font-black text-xs">:</span>
+                                <input id="mix-ratio-b" type="number" step="0.1" min="0.1" value="1" oninput="onCustomMixRatioInput()" class="w-full bg-transparent text-center text-xs font-black text-white focus:outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- シンナー希釈率（オプション） -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-dark-800/80">
+                        <span class="text-xs font-extrabold text-gray-300">シンナー希釈率（%）</span>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <button type="button" onclick="setMixThinnerPct(0)" class="mix-thinner-btn px-2.5 py-1 rounded-lg text-[11px] font-black border bg-gold-500 text-dark-950 border-gold-400" data-pct="0">0%</button>
+                            <button type="button" onclick="setMixThinnerPct(5)" class="mix-thinner-btn px-2.5 py-1 rounded-lg text-[11px] font-black border bg-dark-850 text-gray-300 border-dark-700 hover:border-gold-500/50" data-pct="5">5%</button>
+                            <button type="button" onclick="setMixThinnerPct(10)" class="mix-thinner-btn px-2.5 py-1 rounded-lg text-[11px] font-black border bg-dark-850 text-gray-300 border-dark-700 hover:border-gold-500/50" data-pct="10">10%</button>
+                            <button type="button" onclick="setMixThinnerPct(15)" class="mix-thinner-btn px-2.5 py-1 rounded-lg text-[11px] font-black border bg-dark-850 text-gray-300 border-dark-700 hover:border-gold-500/50" data-pct="15">15%</button>
+                            <div class="flex items-center bg-dark-950 border border-dark-700 rounded-lg px-2 py-1">
+                                <input id="mix-thinner-input" type="number" step="1" min="0" max="100" value="0" oninput="onCustomThinnerInput()" class="w-12 bg-transparent text-right text-xs font-black text-sky-300 focus:outline-none">
+                                <span class="text-[11px] font-bold text-gray-400 ml-0.5">%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 入力・ライブ計測＆計算結果パネル -->
+                <div class="bg-dark-900 border border-dark-700/90 rounded-2xl p-4 md:p-6 space-y-5 shadow-2xl">
+                    <!-- はかり連動入力欄（風袋引きボタンをすぐ横に配置） -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-dark-950 border border-dark-800 rounded-2xl p-4">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2">
+                                <span id="mix-live-dot" class="w-2.5 h-2.5 rounded-full bg-gray-600"></span>
+                                <span id="mix-input-title" class="text-sm font-black text-white">主剤の重さ (kg)</span>
+                            </div>
+                            <p id="mix-input-hint" class="text-[11px] text-gray-400">はかりの数値が自動反映されます（手入力もOK）</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="sendBleScaleCommand('TARE')" title="現在の計測値を基準に風袋引き（0化）する" class="bg-dark-850 hover:bg-dark-800 active:scale-95 border border-amber-500/50 text-amber-300 font-extrabold text-xs px-3 py-2.5 rounded-xl transition flex items-center gap-1 whitespace-nowrap">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4" />
+                                </svg>
+                                <span>風袋引き(0化)</span>
+                            </button>
+
+                            <label id="mix-ble-sync-label" class="flex items-center gap-1.5 cursor-pointer select-none bg-dark-900 border border-dark-700 rounded-lg px-2.5 py-2.5">
+                                <input id="mix-ble-sync-toggle" type="checkbox" checked class="accent-emerald-400 w-3.5 h-3.5 rounded">
+                                <span class="text-[11px] font-bold text-emerald-300 whitespace-nowrap">はかり連動</span>
+                            </label>
+
+                            <div class="flex items-baseline gap-1.5 bg-sky-500/10 border border-sky-400/50 rounded-xl px-3.5 py-2">
+                                <input id="mix-base-input" type="number" step="0.0001" placeholder="0.0000" oninput="onMixManualInput()" class="w-28 bg-transparent text-right text-2xl font-black text-sky-300 placeholder-sky-500/40 tabular-nums focus:outline-none">
+                                <span class="text-sm font-black text-sky-400">kg</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 特大・計算結果カード -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div class="bg-dark-950 border border-dark-700 rounded-2xl p-4 space-y-1">
+                            <span class="text-xs font-extrabold text-gray-400">① 主剤</span>
+                            <div class="flex items-baseline gap-1">
+                                <span id="mix-res-base" class="text-3xl font-black text-white tabular-nums">0.0000</span>
+                                <span class="text-sm font-bold text-gray-400">kg</span>
+                            </div>
+                            <span id="mix-res-base-g" class="text-[11px] font-bold text-gray-500 block">0.0 g</span>
+                        </div>
+
+                        <div class="bg-dark-950 border-2 border-gold-500/70 rounded-2xl p-4 space-y-1 shadow-[0_0_25px_-5px_rgba(245,158,11,0.25)]">
+                            <span class="text-xs font-black text-gold-400">② 入れる硬化剤</span>
+                            <div class="flex items-baseline gap-1">
+                                <span id="mix-res-hardener" class="text-3xl md:text-4xl font-black text-gold-300 tabular-nums">0.0000</span>
+                                <span class="text-sm font-black text-gold-400">kg</span>
+                            </div>
+                            <span id="mix-res-hardener-g" class="text-[11px] font-bold text-gold-400/80 block">0.0 g</span>
+                        </div>
+
+                        <div class="bg-dark-950 border-2 border-emerald-500/70 rounded-2xl p-4 space-y-1 shadow-[0_0_25px_-5px_rgba(16,185,129,0.25)]">
+                            <span class="text-xs font-black text-emerald-300">③ 目標合計（主剤＋硬化剤）</span>
+                            <div class="flex items-baseline gap-1">
+                                <span id="mix-res-total" class="text-3xl md:text-4xl font-black text-emerald-300 tabular-nums">0.0000</span>
+                                <span class="text-sm font-black text-emerald-400">kg</span>
+                            </div>
+                            <span id="mix-res-total-g" class="text-[11px] font-bold text-emerald-400/80 block">0.0 g</span>
+                        </div>
+                    </div>
+
+                    <!-- シンナー表示（0%より大きいときに強調） -->
+                    <div id="mix-thinner-result-box" class="hidden bg-sky-500/10 border border-sky-400/50 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="text-xs font-black text-sky-300 block">＋ 追加シンナー目安（<span id="mix-res-thinner-pct">0</span>%）</span>
+                            <span class="text-[11px] text-gray-400">主剤＋硬化剤の合計重量に対する希釈量</span>
+                        </div>
+                        <div class="text-right">
+                            <span id="mix-res-thinner" class="text-2xl font-black text-sky-300 tabular-nums">0.0000</span>
+                            <span class="text-sm font-black text-sky-400">kg</span>
+                            <span id="mix-res-grand-total" class="block text-[11px] font-bold text-gray-300">シンナー込合計: 0.0000 kg</span>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button type="button" onclick="resetMixInputs()" class="text-xs font-bold text-gray-400 hover:text-white bg-dark-850 border border-dark-700 px-3.5 py-2 rounded-xl transition">
+                            入力値をクリア
+                        </button>
+                    </div>
+                </div>
+
+                <!-- よく使う配合比メモ（プリセット保存） -->
+                <div class="bg-dark-900 border border-dark-700/90 rounded-2xl p-4 md:p-5 space-y-4 shadow-xl">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-black text-white">よく使う配合比メモ</h3>
+                            <p class="text-[11px] text-gray-400">1件約100バイトなので、たくさん保存しても容量は問題ありません（クラウド同期対応）</p>
+                        </div>
+                        <span id="mix-preset-count" class="text-xs font-bold text-gold-400 bg-dark-850 border border-dark-700 px-2.5 py-0.5 rounded-full">0 件</span>
+                    </div>
+
+                    <form onsubmit="saveMixPreset(event)" class="flex flex-col sm:flex-row gap-2">
+                        <input id="mix-preset-name" type="text" required placeholder="材料名メモ（例：ファインSi 外壁用 / 弱溶剤2液ウレタン）" class="flex-1 bg-dark-950 border border-dark-700 rounded-xl px-3.5 py-2 text-xs text-white font-medium focus:outline-none focus:border-gold-500">
+                        <button type="submit" class="bg-gold-500 hover:bg-gold-400 text-dark-950 font-black text-xs px-4 py-2 rounded-xl transition whitespace-nowrap">
+                            今の比率でメモ保存
+                        </button>
+                    </form>
+
+                    <div id="mix-presets-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+                </div>
+            </section>
+
+            <!-- TAB 4: 顧客・施工管理 -->
+            <section id="tab-customers" class="tab-panel hidden space-y-5">
+                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-dark-700/80 pb-4">
+                    <div>
+                        <span class="text-xs font-extrabold tracking-widest text-gold-400 uppercase">Client &amp; Construction</span>
+                        <h2 class="text-2xl md:text-3xl font-black text-white tracking-tight mt-0.5">顧客・施工管理</h2>
+                        <p class="text-xs text-gray-400 mt-1">項目をタップして詳細表示・編集（変更は自動保存されます）</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="flex items-center bg-dark-900 border border-dark-700 rounded-xl px-3 py-1.5">
+                            <span class="text-[11px] font-bold text-gray-400 mr-2 whitespace-nowrap">並べ替え:</span>
+                            <select id="customer-sort" onchange="renderAll()" class="bg-transparent text-xs font-extrabold text-gold-400 focus:outline-none">
+                                <option value="newest" class="bg-dark-900 text-white">登録新しい順</option>
+                                <option value="kana" class="bg-dark-900 text-white">あいうえお順</option>
+                                <option value="date_asc" class="bg-dark-900 text-white">日付順（古い→新しい）</option>
+                                <option value="date_desc" class="bg-dark-900 text-white">日付順（新しい→古い）</option>
+                            </select>
+                        </div>
+
+                        <div class="flex items-center bg-dark-900 border border-dark-700 rounded-xl px-3 py-1.5">
+                            <span class="text-[11px] font-bold text-gray-400 mr-2 whitespace-nowrap">年別:</span>
+                            <select id="customer-year-filter" onchange="renderAll()" class="bg-transparent text-xs font-extrabold text-white focus:outline-none">
+                                <option value="all" class="bg-dark-900 text-white">すべての年</option>
+                            </select>
+                        </div>
+
+                        <button type="button" onclick="exportCustomersCSV()" title="顧客一覧をExcel用CSVで保存（テキスト情報）" class="bg-dark-850 hover:bg-dark-800 border border-dark-700 text-gray-200 font-bold text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap">
+                            <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                            </svg>
+                            <span>CSV出力</span>
+                        </button>
+
+                        <button type="button" onclick="exportFullBackup()" title="現場写真を含む全データ（顧客・材料・配合メモ）をバックアップファイルとして保存" class="bg-gold-500/15 hover:bg-gold-500/25 border border-gold-500/50 text-gold-400 font-extrabold text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+                            </svg>
+                            <span>全データ保存</span>
+                        </button>
+
+                        <label title="保存したバックアップファイル(.json)から写真・顧客・材料・配合メモを復元" class="cursor-pointer bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/50 text-emerald-400 font-extrabold text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                            </svg>
+                            <span>復元</span>
+                            <input type="file" accept=".json,application/json" class="hidden" onchange="importFullBackup(this)">
+                        </label>
+                    </div>
+                </div>
+
+                <div id="customers-grid" class="space-y-3"></div>
+            </section>
+
+        </div>
+
+        <!-- 著作権・利用規約・無断複製禁止フッター -->
+        <footer class="max-w-6xl w-full mx-auto px-4 md:px-8 pt-6 pb-8 border-t border-dark-800/80 text-center space-y-1.5">
+            <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-gray-400">
+                <span class="font-bold text-gray-300">© 2026 Paint Management Pro. All Rights Reserved.</span>
+                <span class="hidden sm:inline text-dark-600">|</span>
+                <button type="button" onclick="openTermsModal()" class="text-gold-400 hover:text-gold-300 font-bold underline underline-offset-2 transition">
+                    利用規約・禁止事項
+                </button>
+            </div>
+            <p class="text-[10px] text-gray-500 leading-relaxed">
+                本システムのソースコード・デザイン・機能の無断複製、転載、改変、再配布、および契約外の第三者への共有を固く禁じます。
+            </p>
+        </footer>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 glass-panel border-t border-dark-700/90 flex z-30">
+        <button id="mob-nav-projects" onclick="switchTab('projects')" class="flex-1 flex flex-col items-center justify-center py-2.5 text-gold-400">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
-            <span>風袋引き(0化)</span>
+            <span class="text-[10px] font-bold mt-1">案件登録</span>
         </button>
+        <button id="mob-nav-materials" onclick="switchTab('materials')" class="flex-1 flex flex-col items-center justify-center py-2.5 text-gray-500">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+            <span class="text-[10px] font-bold mt-1">材料・在庫</span>
+        </button>
+        <button id="mob-nav-mix" onclick="switchTab('mix')" class="flex-1 flex flex-col items-center justify-center py-2.5 text-gray-500">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+            </svg>
+            <span class="text-[10px] font-bold mt-1">2液調合</span>
+        </button>
+        <button id="mob-nav-customers" onclick="switchTab('customers')" class="flex-1 flex flex-col items-center justify-center py-2.5 text-gray-500">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+            </svg>
+            <span class="text-[10px] font-bold mt-1">顧客・施工</span>
+        </button>
+    </nav>
 
-        <label id="mix-ble-sync-label" class="flex items-center gap-1.5 cursor-pointer select-none bg-dark-900 border border-dark-700 rounded-lg px-2.5 py-2.5">
-            <input id="mix-ble-sync-toggle" type="checkbox" checked class="accent-emerald-400 w-3.5 h-3.5 rounded">
-            <span class="text-[11px] font-bold text-emerald-300 whitespace-nowrap">はかり連動</span>
-        </label>
+    <!-- 利用規約・著作権・禁止事項モーダル -->
+    <div id="terms-modal" onclick="closeTermsModal()" class="hidden fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-dark-900 border border-dark-700 rounded-2xl max-w-lg w-full p-5 md:p-6 space-y-4 shadow-2xl max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-dark-800 pb-3">
+                <div>
+                    <span class="text-[10px] font-extrabold tracking-widest text-gold-400 uppercase">Terms &amp; Copyright</span>
+                    <h3 class="text-base font-black text-white">利用規約・著作権および禁止事項</h3>
+                </div>
+                <button type="button" onclick="closeTermsModal()" class="text-gray-400 hover:text-white bg-dark-800 border border-dark-700 rounded-full px-3 py-1 text-xs font-bold">閉じる</button>
+            </div>
 
-        <div class="flex items-baseline gap-1.5 bg-sky-500/10 border border-sky-400/50 rounded-xl px-3.5 py-2">
-            <input id="mix-base-input" type="number" step="0.0001" placeholder="0.0000" oninput="onMixManualInput()" class="w-28 bg-transparent text-right text-2xl font-black text-sky-300 placeholder-sky-500/40 tabular-nums focus:outline-none">
-            <span class="text-sm font-black text-sky-400">kg</span>
+            <div class="space-y-3 text-xs text-gray-300 leading-relaxed">
+                <div class="bg-dark-950 border border-dark-800 rounded-xl p-3.5 space-y-1.5">
+                    <div class="font-extrabold text-gold-400">1. 著作権および知的財産権</div>
+                    <p>本システム（Paint Management Pro）に関するプログラム、画面デザイン、構成、機能および関連資料の一切の著作権・知的財産権は運営者に帰属します。</p>
+                </div>
+
+                <div class="bg-dark-950 border border-dark-800 rounded-xl p-3.5 space-y-1.5">
+                    <div class="font-extrabold text-gold-400">2. 禁止事項（無断複製・再配布の禁止）</div>
+                    <ul class="list-disc list-inside space-y-1 text-gray-300">
+                        <li>本システムのソースコード・画面構成の無断複製、転載、改変、リバースエンジニアリング</li>
+                        <li>本システムを模倣した類似サービスの制作・販売・再配布</li>
+                        <li>発行された企業IDおよびPINの契約外第三者への貸与・譲渡・公開</li>
+                        <li>不正アクセスやサーバーへ過度な負荷をかける行為</li>
+                    </ul>
+                </div>
+
+                <div class="bg-dark-950 border border-dark-800 rounded-xl p-3.5 space-y-1.5">
+                    <div class="font-extrabold text-gold-400">3. 利用停止および免責事項（定期バックアップのお願い）</div>
+                    <p>禁止事項への違反が確認された場合、事前の通知なく該当企業IDの利用権限を停止し、法的措置を講じる場合があります。また、端末故障や誤操作、通信障害等によるデータ損失に備え、「顧客・施工管理」画面の<strong>「全データ保存」</strong>（写真込み一括バックアップ）または<strong>「CSV出力」</strong>機能を用いて定期的にバックアップをお取りください。</p>
+                </div>
+            </div>
+
+            <div class="pt-1">
+                <button type="button" onclick="closeTermsModal()" class="w-full bg-gold-500 hover:bg-gold-400 text-dark-950 font-black text-xs py-2.5 rounded-xl transition">
+                    同意して閉じる
+                </button>
+            </div>
         </div>
     </div>
-</div>
+
+    <!-- Fullscreen Photo Preview Modal -->
+    <div id="photo-modal" onclick="closePhotoModal()" class="hidden fixed inset-0 bg-black/95 z-50 flex flex-col items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="w-full max-w-4xl flex items-center justify-between gap-2 mb-3">
+            <div id="modal-photo-actions" class="flex items-center gap-2"></div>
+            <button onclick="closePhotoModal()" class="text-white/80 hover:text-white bg-dark-800 border border-dark-700 rounded-full px-4 py-1.5 text-xs font-bold">閉じる</button>
+        </div>
+        <div onclick="event.stopPropagation()" class="relative w-full max-w-4xl flex items-center justify-center">
+            <button id="modal-prev-btn" onclick="stepPhotoModal(-1)" class="hidden absolute left-2 z-10 w-10 h-10 rounded-full bg-dark-900/90 hover:bg-dark-800 border border-dark-600 text-white font-black flex items-center justify-center shadow-lg">‹</button>
+            <img id="modal-img" src="" alt="現場写真" class="max-w-full max-h-[76vh] rounded-xl border border-dark-700 shadow-2xl object-contain">
+            <button id="modal-next-btn" onclick="stepPhotoModal(1)" class="hidden absolute right-2 z-10 w-10 h-10 rounded-full bg-dark-900/90 hover:bg-dark-800 border border-dark-600 text-white font-black flex items-center justify-center shadow-lg">›</button>
+        </div>
+        <div id="modal-photo-counter" onclick="event.stopPropagation()" class="mt-2.5 text-xs font-bold text-gray-400"></div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-24 md:top-16 right-4 bg-dark-850 border border-gold-500/60 text-gold-400 font-bold text-xs px-4 py-3 rounded-xl shadow-2xl transform translate-x-full opacity-0 transition-all duration-300 z-50"></div>
+
+    <script>
+        const FIREBASE_CONFIG = {
+            apiKey: "AIzaSyCHHzV1U9sQnDn67v7yuoGYblF5MajDKMY",
+            authDomain: "paint-management-pro.firebaseapp.com",
+            projectId: "paint-management-pro",
+            storageBucket: "paint-management-pro.firebasestorage.app",
+            messagingSenderId: "189178260447",
+            appId: "1:189178260447:web:66a7026630262fbd47726a",
+            measurementId: "G-CMLSFSBEVL"
+        };
+
+        const MAX_PHOTOS_PER_PROJECT = 4;
+        const MAX_PROJECT_BYTES = 920000;
+        const MAX_MIX_PRESETS = 100;
+
+        let db = null;
+        let currentTab = 'projects';
+        let currentGroup = localStorage.getItem('paint_pro_group') || '';
+        let currentPin = localStorage.getItem('paint_pro_pin') || '';
+        let isCloudAuthorized = false;
+        let unsubscribeGroupDoc = null;
+        let unsubscribeProjectsCol = null;
+        let appState = { projects: [], materials: [], mixPresets: [] };
+        let pendingProjectPhotos = [];
+        let expandedProjectIds = new Set();
+        let expandedCustomerIds = new Set();
+        let activeModalContext = { projectId: null, photoIdx: null };
+
+        // 2液調合状態
+        let mixMode = 'from_base'; // 'from_base' | 'from_total'
+        let mixRatioA = 9;
+        let mixRatioB = 1;
+        let mixThinnerPct = 0;
+
+        // ==========================================
+        // 確定ビープ音（Web Audio API: ピピッ！→ ピー）
+        // ==========================================
+        let audioCtx = null;
+        let bleBeepPlayedForCurrentStable = false;
+
+        function unlockAudio() {
+            try {
+                if (!audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContextClass) {
+                        audioCtx = new AudioContextClass();
+                    }
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            } catch (e) {}
+        }
+
+        function playBeepPattern() {
+            const enabled = document.getElementById('ble-beep-toggle')?.checked ?? true;
+            if (!enabled) return;
+            try {
+                unlockAudio();
+                if (!audioCtx) return;
+
+                const now = audioCtx.currentTime;
+                // 音のパターン: [開始秒, 長さ(秒), 音の高さ(Hz)]
+                const notes = [
+                    [0.00, 0.08, 1800], // ピッ
+                    [0.12, 0.08, 1800], // ピッ！
+                    [0.26, 0.35, 2200]  // ピー（少し高めで長め）
+                ];
+
+                notes.forEach(([startOffset, duration, freq]) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.value = freq;
+
+                    const tStart = now + startOffset;
+                    const tEnd = tStart + duration;
+                    gain.gain.setValueAtTime(0.0001, tStart);
+                    gain.gain.exponentialRampToValueAtTime(0.22, tStart + 0.01);
+                    gain.gain.setValueAtTime(0.22, tEnd - 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, tEnd);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(tStart);
+                    osc.stop(tEnd);
+                });
+            } catch (e) {}
+        }
+
+        // ==========================================
+        // 高機能BLEデジタルはかり制御
+        // ==========================================
+        let bleDevice = null;
+        let bleWritableChars = [];
+        let bleIsAndScale = false;
+        let bleIsEufyDevice = false;
+        let blePollingTimer = null;
+        let bleAsciiBuffer = '';
+        let bleRawWeightKg = null;
+        let bleSoftZeroOffsetKg = 0;
+        let bleLatestWeightKg = null;
+        let bleIsStable = false;
+        let bleLastReadingForStability = null;
+        let bleStabilityTimer = null;
+        let bleAutoCommitTimer = null;
+        let bleLastCommittedKey = '';
+
+        function openTermsModal() {
+            document.getElementById('terms-modal').classList.remove('hidden');
+        }
+
+        function closeTermsModal() {
+            document.getElementById('terms-modal').classList.add('hidden');
+        }
+
+        function formatWeightKg(val) {
+            const num = Math.max(0, Number(val) || 0);
+            return Math.round(num * 10000) / 10000;
+        }
+
+        function createInitialSampleProjects() {
+            return [
+                {
+                    id: 'sample-project-1',
+                    name: '山田様邸 外壁・屋根塗装工事',
+                    address: '東京都架空区青空町1-2-3',
+                    estDate: '2026-11-10',
+                    startDate: '2026-11-20',
+                    endDate: '2026-12-05',
+                    notes: '足場架設・高圧洗浄後に外壁3回塗り施工予定。近隣挨拶完了済。',
+                    status: '施工予定',
+                    assignedMaterials: [],
+                    photos: [],
+                    createdAt: Date.now()
+                }
+            ];
+        }
+
+        function isValidGroup(group) {
+            return String(group || '').trim().length > 0;
+        }
+
+        function isValidPin(pin) {
+            return /^\d{4}$/.test(String(pin || '').trim());
+        }
+
+        function updateWorkspaceLabels() {
+            document.getElementById('group-input').value = currentGroup;
+            document.getElementById('pin-input').value = currentPin;
+            document.getElementById('sidebar-group-label').textContent = isValidGroup(currentGroup)
+                ? currentGroup
+                : 'ID未認証';
+            document.getElementById('sidebar-pin-label').textContent = (isValidGroup(currentGroup) && isValidPin(currentPin) && isCloudAuthorized)
+                ? '認証状態: ライセンス有効（同期中）'
+                : '認証状態: 未ログイン';
+        }
+
+        updateWorkspaceLabels();
+
+        try {
+            if (FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey) {
+                firebase.initializeApp(FIREBASE_CONFIG);
+                db = firebase.firestore();
+            }
+        } catch (err) {
+            console.warn('Firebase init error:', err);
+        }
+
+        function getStorageKey() {
+            const grp = isValidGroup(currentGroup) ? currentGroup : 'default';
+            const pinSuffix = isValidPin(currentPin) ? currentPin : 'local';
+            return `paint_pro_licensed_${grp}_${pinSuffix}`;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function csvCell(val) {
+            const s = val === null || val === undefined ? '' : String(val);
+            return `"${s.replace(/"/g, '""')}"`;
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.remove('translate-x-full', 'opacity-0');
+            setTimeout(() => t.classList.add('translate-x-full', 'opacity-0'), 3500);
+        }
+
+        function switchTab(tabId) {
+            currentTab = tabId;
+            ['projects', 'materials', 'mix', 'customers'].forEach(t => {
+                const sec = document.getElementById(`tab-${t}`);
+                const nav = document.getElementById(`nav-${t}`);
+                const mob = document.getElementById(`mob-nav-${t}`);
+                if (t === tabId) {
+                    sec.classList.remove('hidden');
+                    if (nav) nav.className = "w-full flex items-center gap-3.5 px-4 py-3.5 rounded-xl font-bold text-sm transition-all bg-gradient-to-r from-gold-500 to-gold-600 text-dark-950 shadow-lg shadow-gold-500/20";
+                    if (mob) mob.className = "flex-1 flex flex-col items-center justify-center py-2.5 text-gold-400";
+                } else {
+                    sec.classList.add('hidden');
+                    if (nav) nav.className = "w-full flex items-center gap-3.5 px-4 py-3.5 rounded-xl font-bold text-sm transition-all text-gray-400 hover:bg-dark-800 hover:text-white";
+                    if (mob) mob.className = "flex-1 flex flex-col items-center justify-center py-2.5 text-gray-500";
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateSyncStatus(text, stateType) {
+            const dotClass = stateType === 'cloud'
+                ? 'bg-emerald-400 animate-pulse'
+                : (stateType === 'error' ? 'bg-red-400' : 'bg-gold-400');
+            const textClass = stateType === 'cloud'
+                ? 'text-emerald-400'
+                : (stateType === 'error' ? 'text-red-400' : 'text-gold-400');
+
+            const el = document.getElementById('sync-status');
+            const mobEl = document.getElementById('sync-status-mob');
+            if (el) {
+                el.className = `hidden md:flex text-xs font-bold ${textClass} bg-dark-850 border border-dark-700 px-3 py-1.5 rounded-full items-center gap-2`;
+                el.innerHTML = `<span class="w-2 h-2 rounded-full ${dotClass}"></span><span>${text}</span>`;
+            }
+            if (mobEl) {
+                const shortText = stateType === 'cloud' ? '認証済・同期中' : (stateType === 'error' ? '認証エラー' : '未認証');
+                mobEl.className = `text-[11px] font-bold ${textClass} bg-dark-850 border border-dark-700 px-2.5 py-1 rounded-full flex items-center gap-1.5`;
+                mobEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dotClass}"></span><span>${shortText}</span>`;
+            }
+            updateWorkspaceLabels();
+        }
+
+        function saveLocalCache() {
+            try {
+                localStorage.setItem(getStorageKey(), JSON.stringify(appState));
+            } catch (e) {
+                console.warn('localStorage cache limit reached:', e);
+            }
+        }
+
+        function loadLocalData() {
+            try {
+                const saved = localStorage.getItem(getStorageKey());
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    appState.projects = Array.isArray(parsed.projects) ? parsed.projects : [];
+                    appState.materials = Array.isArray(parsed.materials) ? parsed.materials : [];
+                    appState.mixPresets = Array.isArray(parsed.mixPresets) ? parsed.mixPresets : [];
+                } else {
+                    appState = {
+                        projects: createInitialSampleProjects(),
+                        materials: [],
+                        mixPresets: []
+                    };
+                    saveLocalCache();
+                }
+            } catch (e) {
+                appState = {
+                    projects: createInitialSampleProjects(),
+                    materials: [],
+                    mixPresets: []
+                };
+            }
+            renderAll();
+        }
+
+        function sortProjectsByNewest(list) {
+            return list.sort((a, b) => {
+                const ta = Number(a.createdAt || a.id) || 0;
+                const tb = Number(b.createdAt || b.id) || 0;
+                return tb - ta;
+            });
+        }
+
+        async function saveSingleProject(project, onErrorRollback = null) {
+            const payload = {
+                ...project,
+                updatedAt: Date.now()
+            };
+
+            const approxBytes = new Blob([JSON.stringify(payload)]).size;
+            if (approxBytes > MAX_PROJECT_BYTES) {
+                if (typeof onErrorRollback === 'function') onErrorRollback();
+                renderAll();
+                showToast('1案件あたりの容量上限に達しました。不要な写真を削除してください');
+                return false;
+            }
+
+            saveLocalCache();
+            renderAll();
+
+            if (!isValidGroup(currentGroup) || !isValidPin(currentPin) || !isCloudAuthorized) {
+                updateSyncStatus('未認証（端末内お試し保存のみ）', 'warn');
+                return true;
+            }
+
+            if (db) {
+                try {
+                    await db.collection('paint_groups')
+                        .doc(currentGroup)
+                        .collection('projects')
+                        .doc(String(project.id))
+                        .set(payload, { merge: true });
+                    updateSyncStatus(`同期完了 (${currentGroup})`, 'cloud');
+                    return true;
+                } catch (err) {
+                    console.error('Firestore project save error:', err);
+                    if (typeof onErrorRollback === 'function') onErrorRollback();
+                    renderAll();
+                    updateSyncStatus('保存権限または容量エラー', 'error');
+                    showToast('クラウド保存に失敗しました（利用停止中または権限エラー）');
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        async function deleteSingleProjectFromCloud(projectId) {
+            saveLocalCache();
+            renderAll();
+
+            if (!isValidGroup(currentGroup) || !isValidPin(currentPin) || !isCloudAuthorized || !db) return;
+            try {
+                await db.collection('paint_groups')
+                    .doc(currentGroup)
+                    .collection('projects')
+                    .doc(String(projectId))
+                    .delete();
+                updateSyncStatus(`同期完了 (${currentGroup})`, 'cloud');
+            } catch (err) {
+                console.error('Firestore project delete error:', err);
+            }
+        }
+
+        async function saveMaterialsOnly() {
+            saveLocalCache();
+            renderAll();
+
+            if (!isValidGroup(currentGroup) || !isValidPin(currentPin) || !isCloudAuthorized) {
+                updateSyncStatus('未認証（端末内お試し保存のみ）', 'warn');
+                return true;
+            }
+
+            if (db) {
+                try {
+                    await db.collection('paint_groups').doc(currentGroup).set({
+                        pin: currentPin,
+                        materials: appState.materials,
+                        updatedAt: Date.now()
+                    }, { merge: true });
+                    updateSyncStatus(`同期完了 (${currentGroup})`, 'cloud');
+                    return true;
+                } catch (err) {
+                    console.error('Firestore materials save error:', err);
+                    updateSyncStatus('保存権限エラー', 'error');
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        async function saveMixPresetsOnly() {
+            saveLocalCache();
+            renderMixPresets();
+
+            if (!isValidGroup(currentGroup) || !isValidPin(currentPin) || !isCloudAuthorized) {
+                updateSyncStatus('未認証（端末内お試し保存のみ）', 'warn');
+                return true;
+            }
+
+            if (db) {
+                try {
+                    await db.collection('paint_groups').doc(currentGroup).set({
+                        pin: currentPin,
+                        mixPresets: appState.mixPresets,
+                        updatedAt: Date.now()
+                    }, { merge: true });
+                    updateSyncStatus(`同期完了 (${currentGroup})`, 'cloud');
+                    return true;
+                } catch (err) {
+                    console.error('Firestore mixPresets save error:', err);
+                    updateSyncStatus('保存権限エラー', 'error');
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        function stopAllListeners() {
+            if (unsubscribeGroupDoc) {
+                unsubscribeGroupDoc();
+                unsubscribeGroupDoc = null;
+            }
+            if (unsubscribeProjectsCol) {
+                unsubscribeProjectsCol();
+                unsubscribeProjectsCol = null;
+            }
+        }
+
+        async function startSyncListener(isManualTrigger = false) {
+            stopAllListeners();
+            isCloudAuthorized = false;
+
+            if (!isValidGroup(currentGroup) || !isValidPin(currentPin)) {
+                loadLocalData();
+                updateSyncStatus('発行された企業IDとPINを入力してください', 'warn');
+                if (isManualTrigger) {
+                    showToast('管理者から発行された企業IDと4桁PINを入力してください');
+                }
+                return;
+            }
+
+            if (!db) {
+                loadLocalData();
+                updateSyncStatus('ローカル保存モード', 'warn');
+                return;
+            }
+
+            updateSyncStatus(`ライセンス認証中 (${currentGroup})...`, 'warn');
+            const groupDocRef = db.collection('paint_groups').doc(currentGroup);
+            const projectsColRef = groupDocRef.collection('projects');
+
+            try {
+                const snap = await groupDocRef.get();
+
+                if (!snap.exists) {
+                    isCloudAuthorized = false;
+                    updateSyncStatus('未登録の企業IDです', 'error');
+                    if (isManualTrigger) {
+                        showToast('エラー：この企業IDは登録されていません（管理者にお問い合わせください）');
+                    }
+                    return;
+                }
+
+                const data = snap.data() || {};
+
+                if (data.active === false) {
+                    isCloudAuthorized = false;
+                    updateSyncStatus('この企業IDは現在停止中です', 'error');
+                    showToast('エラー：この企業IDの利用権限が停止されています');
+                    return;
+                }
+
+                if (!data.pin || String(data.pin) !== currentPin) {
+                    isCloudAuthorized = false;
+                    updateSyncStatus('暗証番号(PIN)が一致しません', 'error');
+                    showToast('エラー：企業IDまたは4桁PINが正しくありません');
+                    return;
+                }
+
+                isCloudAuthorized = true;
+                loadLocalData();
+
+                const initialProjSnap = await projectsColRef.limit(1).get();
+                if (initialProjSnap.empty && (!Array.isArray(data.materials) || data.materials.length === 0)) {
+                    const samples = createInitialSampleProjects();
+                    for (const initProj of samples) {
+                        await projectsColRef.doc(String(initProj.id)).set(initProj);
+                    }
+                }
+
+                unsubscribeGroupDoc = groupDocRef.onSnapshot(doc => {
+                    if (!doc.exists) {
+                        isCloudAuthorized = false;
+                        stopAllListeners();
+                        updateSyncStatus('企業IDが無効化されました', 'error');
+                        return;
+                    }
+                    const d = doc.data() || {};
+                    if (d.active === false || String(d.pin) !== currentPin) {
+                        isCloudAuthorized = false;
+                        stopAllListeners();
+                        updateSyncStatus('認証が解除されました', 'error');
+                        showToast('利用権限が変更されたため同期を停止しました');
+                        return;
+                    }
+                    appState.materials = Array.isArray(d.materials) ? d.materials : [];
+                    appState.mixPresets = Array.isArray(d.mixPresets) ? d.mixPresets : [];
+                    saveLocalCache();
+                    renderAll();
+                    updateSyncStatus(`同期中 (${d.companyName || currentGroup})`, 'cloud');
+                }, err => {
+                    console.warn('Firestore group listener error:', err);
+                    updateSyncStatus('接続エラー', 'error');
+                });
+
+                unsubscribeProjectsCol = projectsColRef.onSnapshot(querySnap => {
+                    const loadedProjects = [];
+                    querySnap.forEach(doc => {
+                        const pData = doc.data();
+                        if (pData) {
+                            loadedProjects.push({
+                                ...pData,
+                                id: String(pData.id || doc.id)
+                            });
+                        }
+                    });
+                    appState.projects = sortProjectsByNewest(loadedProjects);
+                    saveLocalCache();
+                    renderAll();
+                }, err => {
+                    console.warn('Firestore projects listener error:', err);
+                });
+
+                if (isManualTrigger) {
+                    const labelName = data.companyName ? `${data.companyName}（${currentGroup}）` : currentGroup;
+                    showToast(`「${labelName}」のクラウド同期を開始しました`);
+                }
+            } catch (err) {
+                console.error('Auth verification error:', err);
+                isCloudAuthorized = false;
+                loadLocalData();
+                updateSyncStatus('認証エラー（通信または権限を確認してください）', 'error');
+            }
+        }
+
+        function changeGroup() {
+            const val = document.getElementById('group-input').value.trim();
+            const pinVal = document.getElementById('pin-input').value.trim();
+
+            if (!val) {
+                document.getElementById('group-input').focus();
+                return showToast('発行された企業IDを入力してください');
+            }
+            if (!isValidPin(pinVal)) {
+                document.getElementById('pin-input').focus();
+                return showToast('4桁の数字でPINを入力してください');
+            }
+
+            currentGroup = val;
+            currentPin = pinVal;
+            localStorage.setItem('paint_pro_group', currentGroup);
+            localStorage.setItem('paint_pro_pin', currentPin);
+            updateWorkspaceLabels();
+            startSyncListener(true);
+        }
+
+        // ==========================================
+        // 2液調合ロジック（主剤・硬化剤・シンナー）
+        // ==========================================
+        function setMixMode(mode) {
+            mixMode = mode;
+            const baseBtn = document.getElementById('mix-mode-base-btn');
+            const totalBtn = document.getElementById('mix-mode-total-btn');
+            const titleEl = document.getElementById('mix-input-title');
+            const hintEl = document.getElementById('mix-input-hint');
+            const syncLabel = document.getElementById('mix-ble-sync-label');
+
+            if (mode === 'from_base') {
+                baseBtn.className = 'py-2.5 rounded-lg text-xs font-black transition bg-gold-500 text-dark-950 shadow';
+                totalBtn.className = 'py-2.5 rounded-lg text-xs font-black transition text-gray-400 hover:text-white';
+                titleEl.textContent = '主剤の重さ (kg)';
+                hintEl.textContent = 'はかりの数値が自動反映されます（手入力もOK）';
+                if (syncLabel) syncLabel.classList.remove('hidden');
+                if (bleLatestWeightKg !== null) {
+                    const el = document.getElementById('mix-base-input');
+                    if (el) el.value = bleLatestWeightKg;
+                }
+            } else {
+                totalBtn.className = 'py-2.5 rounded-lg text-xs font-black transition bg-gold-500 text-dark-950 shadow';
+                baseBtn.className = 'py-2.5 rounded-lg text-xs font-black transition text-gray-400 hover:text-white';
+                titleEl.textContent = '作りたい合計量 (kg)';
+                hintEl.textContent = '合計重量を入力すると主剤・硬化剤を逆算します';
+                if (syncLabel) syncLabel.classList.add('hidden');
+            }
+            updateMixCalculation();
+        }
+
+        function setMixRatio(a, b) {
+            mixRatioA = Math.max(0.1, Number(a) || 9);
+            mixRatioB = Math.max(0.1, Number(b) || 1);
+            document.getElementById('mix-ratio-a').value = mixRatioA;
+            document.getElementById('mix-ratio-b').value = mixRatioB;
+            updateMixRatioButtons();
+            updateMixCalculation();
+        }
+
+        function onCustomMixRatioInput() {
+            const a = parseFloat(document.getElementById('mix-ratio-a').value);
+            const b = parseFloat(document.getElementById('mix-ratio-b').value);
+            if (!isNaN(a) && a > 0 && !isNaN(b) && b > 0) {
+                mixRatioA = a;
+                mixRatioB = b;
+                updateMixRatioButtons();
+                updateMixCalculation();
+            }
+        }
+
+        function updateMixRatioButtons() {
+            const currentKey = `${mixRatioA}:${mixRatioB}`;
+            document.getElementById('mix-ratio-label').textContent = `現在：${mixRatioA} : ${mixRatioB}`;
+            document.querySelectorAll('.mix-ratio-btn').forEach(btn => {
+                if (btn.dataset.ratio === currentKey) {
+                    btn.className = 'mix-ratio-btn py-2.5 rounded-xl font-black text-sm border transition bg-gold-500 text-dark-950 border-gold-400';
+                } else {
+                    btn.className = 'mix-ratio-btn py-2.5 rounded-xl font-black text-sm border transition bg-dark-850 text-gray-200 border-dark-700 hover:border-gold-500/50';
+                }
+            });
+        }
+
+        function setMixThinnerPct(pct) {
+            mixThinnerPct = Math.max(0, Number(pct) || 0);
+            document.getElementById('mix-thinner-input').value = mixThinnerPct;
+            updateMixThinnerButtons();
+            updateMixCalculation();
+        }
+
+        function onCustomThinnerInput() {
+            const val = parseFloat(document.getElementById('mix-thinner-input').value);
+            mixThinnerPct = (!isNaN(val) && val >= 0) ? val : 0;
+            updateMixThinnerButtons();
+            updateMixCalculation();
+        }
+
+        function updateMixThinnerButtons() {
+            document.querySelectorAll('.mix-thinner-btn').forEach(btn => {
+                if (Number(btn.dataset.pct) === mixThinnerPct) {
+                    btn.className = 'mix-thinner-btn px-2.5 py-1 rounded-lg text-[11px] font-black border bg-gold-500 text-dark-950 border-gold-400';
+                } else {
+                    btn.className = 'mix-thinner-btn px-2.5 py-1 rounded-lg text-[11px] font-black border bg-dark-850 text-gray-300 border-dark-700 hover:border-gold-500/50';
+                }
+            });
+        }
+
+        function onMixManualInput() {
+            updateMixCalculation();
+        }
+
+        function resetMixInputs() {
+            const el = document.getElementById('mix-base-input');
+            if (el) el.value = '';
+            updateMixCalculation();
+        }
+
+        function updateMixCalculation() {
+            const inputVal = parseFloat(document.getElementById('mix-base-input')?.value);
+            const val = (!isNaN(inputVal) && inputVal > 0) ? inputVal : 0;
+
+            let baseKg = 0;
+            let hardenerKg = 0;
+            let totalKg = 0;
+
+            if (val > 0 && mixRatioA > 0 && mixRatioB > 0) {
+                if (mixMode === 'from_base') {
+                    baseKg = formatWeightKg(val);
+                    hardenerKg = formatWeightKg(val * (mixRatioB / mixRatioA));
+                    totalKg = formatWeightKg(baseKg + hardenerKg);
+                } else {
+                    totalKg = formatWeightKg(val);
+                    baseKg = formatWeightKg(val * (mixRatioA / (mixRatioA + mixRatioB)));
+                    hardenerKg = formatWeightKg(totalKg - baseKg);
+                }
+            }
+
+            document.getElementById('mix-res-base').textContent = baseKg.toFixed(4);
+            document.getElementById('mix-res-hardener').textContent = hardenerKg.toFixed(4);
+            document.getElementById('mix-res-total').textContent = totalKg.toFixed(4);
+
+            document.getElementById('mix-res-base-g').textContent = `${(baseKg * 1000).toFixed(1)} g`;
+            document.getElementById('mix-res-hardener-g').textContent = `${(hardenerKg * 1000).toFixed(1)} g`;
+            document.getElementById('mix-res-total-g').textContent = `${(totalKg * 1000).toFixed(1)} g`;
+
+            const thinnerBox = document.getElementById('mix-thinner-result-box');
+            if (mixThinnerPct > 0) {
+                const thinnerKg = formatWeightKg(totalKg * (mixThinnerPct / 100));
+                const grandTotalKg = formatWeightKg(totalKg + thinnerKg);
+                thinnerBox.classList.remove('hidden');
+                document.getElementById('mix-res-thinner-pct').textContent = mixThinnerPct;
+                document.getElementById('mix-res-thinner').textContent = thinnerKg.toFixed(4);
+                document.getElementById('mix-res-grand-total').textContent = `シンナー込合計: ${grandTotalKg.toFixed(4)} kg (${(grandTotalKg * 1000).toFixed(1)} g)`;
+            } else {
+                thinnerBox.classList.add('hidden');
+            }
+        }
+
+        function saveMixPreset(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('mix-preset-name');
+            const name = nameInput.value.trim();
+            if (!name) return;
+
+            if (!Array.isArray(appState.mixPresets)) appState.mixPresets = [];
+            if (appState.mixPresets.length >= MAX_MIX_PRESETS) {
+                return showToast(`配合メモは最大${MAX_MIX_PRESETS}件までです。不要なものを削除してください`);
+            }
+
+            appState.mixPresets.unshift({
+                id: Date.now().toString(),
+                name: name,
+                ratioA: mixRatioA,
+                ratioB: mixRatioB,
+                thinnerPct: mixThinnerPct
+            });
+            nameInput.value = '';
+            saveMixPresetsOnly();
+            showToast(`「${name} (${mixRatioA}:${mixRatioB})」を保存しました`);
+        }
+
+        function applyMixPreset(id) {
+            const p = (appState.mixPresets || []).find(x => x.id === id);
+            if (!p) return;
+            setMixRatio(p.ratioA, p.ratioB);
+            setMixThinnerPct(p.thinnerPct || 0);
+            showToast(`「${p.name} (${p.ratioA}:${p.ratioB})」を呼び出しました`);
+        }
+
+        function deleteMixPreset(id) {
+            appState.mixPresets = (appState.mixPresets || []).filter(x => x.id !== id);
+            saveMixPresetsOnly();
+            showToast('配合メモを削除しました');
+        }
+
+        function renderMixPresets() {
+            const list = document.getElementById('mix-presets-list');
+            const countBadge = document.getElementById('mix-preset-count');
+            const presets = Array.isArray(appState.mixPresets) ? appState.mixPresets : [];
+            if (countBadge) countBadge.textContent = `${presets.length} 件`;
+            if (!list) return;
+
+            if (presets.length === 0) {
+                list.innerHTML = '<div class="col-span-full text-center py-6 text-gray-500 text-xs font-bold bg-dark-950/60 rounded-xl border border-dark-800">よく使う配合比をメモ保存すると、ここからワンタップで呼び出せます</div>';
+                return;
+            }
+
+            list.innerHTML = presets.map(p => `
+                <div class="bg-dark-950 border border-dark-800 hover:border-gold-500/50 rounded-xl p-3 flex items-center justify-between gap-2 transition">
+                    <button type="button" onclick="applyMixPreset('${p.id}')" class="min-w-0 flex-1 text-left">
+                        <div class="font-bold text-white text-xs truncate">${escapeHtml(p.name)}</div>
+                        <div class="flex items-center gap-1.5 mt-1">
+                            <span class="text-[11px] font-black text-gold-400 bg-dark-900 border border-dark-700 px-2 py-0.5 rounded">${p.ratioA} : ${p.ratioB}</span>
+                            ${p.thinnerPct > 0 ? `<span class="text-[10px] font-bold text-sky-300 bg-sky-500/10 border border-sky-500/30 px-1.5 py-0.5 rounded">希釈 ${p.thinnerPct}%</span>` : ''}
+                        </div>
+                    </button>
+                    <button type="button" onclick="deleteMixPreset('${p.id}')" title="削除" class="text-gray-500 hover:text-red-400 text-xs font-black px-2 py-1 rounded-lg hover:bg-dark-850 transition">×</button>
+                </div>
+            `).join('');
+        }
+
+        function toggleProjectCard(id) {
+            if (expandedProjectIds.has(id)) {
+                expandedProjectIds.delete(id);
+            } else {
+                expandedProjectIds.add(id);
+            }
+            renderAll();
+        }
+
+        function toggleCustomerCard(id) {
+            if (expandedCustomerIds.has(id)) {
+                expandedCustomerIds.delete(id);
+            } else {
+                expandedCustomerIds.add(id);
+            }
+            renderAll();
+        }
+
+        function compressImageFile(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const maxDim = 560;
+                        const longest = Math.max(img.width, img.height);
+                        const scale = Math.min(1, maxDim / longest);
+                        canvas.width = Math.round(img.width * scale);
+                        canvas.height = Math.round(img.height * scale);
+                        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                        resolve(canvas.toDataURL('image/jpeg', 0.58));
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleNewProjectPhotos(input) {
+            const files = Array.from(input.files || []);
+            if (!files.length) return;
+
+            const remaining = MAX_PHOTOS_PER_PROJECT - pendingProjectPhotos.length;
+            if (remaining <= 0) {
+                input.value = '';
+                return showToast(`写真は最大${MAX_PHOTOS_PER_PROJECT}枚までです`);
+            }
+
+            const targetFiles = files.slice(0, remaining);
+            for (const file of targetFiles) {
+                const compressed = await compressImageFile(file);
+                pendingProjectPhotos.push(compressed);
+            }
+            input.value = '';
+            renderNewProjectPhotoPreviews();
+
+            if (files.length > remaining) {
+                showToast(`※写真は4枚までのため、先頭${targetFiles.length}枚を添付しました`);
+            } else {
+                showToast(`${targetFiles.length}枚の写真を添付しました`);
+            }
+        }
+
+        function removePendingPhoto(idx) {
+            pendingProjectPhotos.splice(idx, 1);
+            renderNewProjectPhotoPreviews();
+        }
+
+        function renderNewProjectPhotoPreviews() {
+            const box = document.getElementById('new-proj-photo-preview');
+            box.innerHTML = pendingProjectPhotos.map((src, idx) => `
+                <div class="relative aspect-square group">
+                    <img src="${src}" onclick="openPhotoModal('${src}')" class="w-full h-full object-cover rounded-xl border border-dark-700 cursor-pointer">
+                    <button type="button" onclick="removePendingPhoto(${idx})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/75 hover:bg-red-600 text-white text-[10px] font-black flex items-center justify-center shadow">×</button>
+                </div>
+            `).join('');
+        }
+
+        async function addProject(e) {
+            e.preventDefault();
+            const name = document.getElementById('proj-name').value.trim();
+            if (!name) return;
+
+            const now = Date.now();
+            const newProj = {
+                id: now.toString(),
+                createdAt: now,
+                name: name,
+                address: document.getElementById('proj-address').value.trim(),
+                estDate: document.getElementById('proj-est-date').value,
+                startDate: document.getElementById('proj-start-date').value,
+                endDate: document.getElementById('proj-end-date').value,
+                notes: document.getElementById('proj-notes').value.trim(),
+                status: '施工予定',
+                assignedMaterials: [],
+                photos: pendingProjectPhotos.slice(0, MAX_PHOTOS_PER_PROJECT)
+            };
+
+            appState.projects.unshift(newProj);
+            const ok = await saveSingleProject(newProj, () => {
+                appState.projects = appState.projects.filter(p => p.id !== newProj.id);
+            });
+            if (ok) {
+                pendingProjectPhotos = [];
+                renderNewProjectPhotoPreviews();
+                document.getElementById('project-form').reset();
+                showToast('新規案件を登録しました');
+            }
+        }
+
+        function deleteProject(id) {
+            if (!confirm('この案件とアルバム写真を削除してもよろしいですか？')) return;
+            appState.projects = appState.projects.filter(p => p.id !== id);
+            expandedProjectIds.delete(id);
+            expandedCustomerIds.delete(id);
+            deleteSingleProjectFromCloud(id);
+            showToast('案件を削除しました');
+        }
+
+        function updateProjectStatus(id, status) {
+            const p = appState.projects.find(x => x.id === id);
+            if (p) {
+                p.status = status;
+                saveSingleProject(p);
+                showToast(`ステータスを「${status}」へ自動更新しました`);
+            }
+        }
+
+        function autoUpdateProjectField(id, field, value) {
+            const p = appState.projects.find(x => x.id === id);
+            if (!p) return;
+            if (p[field] === value) return;
+            p[field] = value;
+            saveSingleProject(p);
+            showToast('変更を自動保存しました');
+        }
+
+        function assignMaterialToProject(projectId) {
+            const select = document.getElementById(`mat-select-${projectId}`);
+            if (!select || !select.value) return showToast('追加する材料を選択してください');
+
+            const mat = appState.materials.find(m => m.id === select.value);
+            const proj = appState.projects.find(p => p.id === projectId);
+            if (!mat || !proj) return;
+
+            if (!Array.isArray(proj.assignedMaterials)) {
+                proj.assignedMaterials = [];
+            }
+
+            const alreadyExists = proj.assignedMaterials.some(am => am.id === mat.id);
+            if (alreadyExists) {
+                return showToast('この材料はすでに割り当て済みです');
+            }
+
+            proj.assignedMaterials.push({
+                id: mat.id,
+                maker: mat.maker || '',
+                name: mat.name,
+                color: mat.color
+            });
+
+            saveSingleProject(proj);
+            showToast(`「${mat.name}（${mat.color}）」を使用材料に追加しました`);
+        }
+
+        function removeAssignedMaterial(projectId, matIndex) {
+            const proj = appState.projects.find(p => p.id === projectId);
+            if (proj && Array.isArray(proj.assignedMaterials)) {
+                proj.assignedMaterials.splice(matIndex, 1);
+                saveSingleProject(proj);
+                showToast('使用材料から外しました');
+            }
+        }
+
+        async function handlePhotoUpload(id, input) {
+            const files = Array.from(input.files || []);
+            if (!files.length) return;
+            const p = appState.projects.find(x => x.id === id);
+            if (!p) return;
+            if (!Array.isArray(p.photos)) p.photos = [];
+
+            const remaining = MAX_PHOTOS_PER_PROJECT - p.photos.length;
+            if (remaining <= 0) {
+                input.value = '';
+                return showToast(`※写真は${MAX_PHOTOS_PER_PROJECT}枚まで登録できます`);
+            }
+
+            const targetFiles = files.slice(0, remaining);
+            const prevPhotos = [...p.photos];
+            const added = [];
+            for (const file of targetFiles) {
+                const compressed = await compressImageFile(file);
+                added.push(compressed);
+            }
+            p.photos.push(...added);
+            input.value = '';
+
+            const ok = await saveSingleProject(p, () => {
+                p.photos = prevPhotos;
+            });
+            if (ok) {
+                if (files.length > remaining) {
+                    showToast(`※写真は4枚までのため、${added.length}枚を追加しました`);
+                } else {
+                    showToast(`${added.length}枚の写真をアルバムに追加しました`);
+                }
+            }
+        }
+
+        async function replaceProjectPhoto(projectId, photoIdx, input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const p = appState.projects.find(x => x.id === projectId);
+            if (!p || !Array.isArray(p.photos) || p.photos[photoIdx] === undefined) return;
+
+            const prevPhotos = [...p.photos];
+            const compressed = await compressImageFile(file);
+            p.photos[photoIdx] = compressed;
+            input.value = '';
+
+            const ok = await saveSingleProject(p, () => {
+                p.photos = prevPhotos;
+            });
+            if (ok) {
+                const modal = document.getElementById('photo-modal');
+                if (!modal.classList.contains('hidden')) {
+                    openPhotoModal(compressed, projectId, photoIdx);
+                }
+                showToast('写真を差し替えました');
+            }
+        }
+
+        function deleteProjectPhoto(projectId, photoIdx) {
+            if (!confirm('この写真をアルバムから削除してもよろしいですか？')) return;
+            const p = appState.projects.find(x => x.id === projectId);
+            if (!p || !Array.isArray(p.photos)) return;
+            p.photos.splice(photoIdx, 1);
+            closePhotoModal();
+            saveSingleProject(p);
+            showToast('写真を削除しました');
+        }
+
+        function openPhotoModal(src, projectId = null, photoIdx = null) {
+            activeModalContext = { projectId, photoIdx };
+            document.getElementById('modal-img').src = src;
+
+            const actionsBox = document.getElementById('modal-photo-actions');
+            const prevBtn = document.getElementById('modal-prev-btn');
+            const nextBtn = document.getElementById('modal-next-btn');
+            const counterBox = document.getElementById('modal-photo-counter');
+
+            if (projectId !== null && photoIdx !== null) {
+                const p = appState.projects.find(x => x.id === projectId);
+                const total = p && Array.isArray(p.photos) ? p.photos.length : 0;
+
+                actionsBox.innerHTML = `
+                    <label class="cursor-pointer bg-gold-500 hover:bg-gold-400 text-dark-950 font-extrabold text-xs px-3.5 py-1.5 rounded-full transition">
+                        写真を変更
+                        <input type="file" accept="image/*" class="hidden" onchange="replaceProjectPhoto('${projectId}', ${photoIdx}, this)">
+                    </label>
+                    <button type="button" onclick="deleteProjectPhoto('${projectId}', ${photoIdx})" class="bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs px-3.5 py-1.5 rounded-full transition">
+                        削除
+                    </button>
+                `;
+
+                if (total > 1) {
+                    prevBtn.classList.remove('hidden');
+                    nextBtn.classList.remove('hidden');
+                    counterBox.textContent = `${photoIdx + 1} / ${total} 枚目`;
+                } else {
+                    prevBtn.classList.add('hidden');
+                    nextBtn.classList.add('hidden');
+                    counterBox.textContent = total === 1 ? '1 / 1 枚目' : '';
+                }
+            } else {
+                actionsBox.innerHTML = '';
+                prevBtn.classList.add('hidden');
+                nextBtn.classList.add('hidden');
+                counterBox.textContent = '';
+            }
+            document.getElementById('photo-modal').classList.remove('hidden');
+        }
+
+        function stepPhotoModal(delta) {
+            const { projectId, photoIdx } = activeModalContext;
+            if (projectId === null || photoIdx === null) return;
+            const p = appState.projects.find(x => x.id === projectId);
+            if (!p || !Array.isArray(p.photos) || p.photos.length <= 1) return;
+            const nextIdx = (photoIdx + delta + p.photos.length) % p.photos.length;
+            openPhotoModal(p.photos[nextIdx], projectId, nextIdx);
+        }
+
+        function closePhotoModal() {
+            activeModalContext = { projectId: null, photoIdx: null };
+            document.getElementById('photo-modal').classList.add('hidden');
+            document.getElementById('modal-photo-actions').innerHTML = '';
+            document.getElementById('modal-photo-counter').textContent = '';
+        }
+
+        // ==========================================
+        // 顧客・施工管理 CSV出力 & 全データバックアップ・復元
+        // ==========================================
+        function exportCustomersCSV() {
+            const yearFilter = document.getElementById('customer-year-filter')?.value || 'all';
+            const targetProjects = appState.projects.filter(p => {
+                if (yearFilter === 'all') return true;
+                return getProjectYear(p) === yearFilter;
+            });
+
+            if (targetProjects.length === 0) {
+                return showToast('出力する顧客・案件データがありません');
+            }
+
+            let csv = '\uFEFF顧客名・現場名称,現場住所,施工ステータス,見積提出日,着工日,完工予定日,使用材料・カラー,現場メモ,現場写真枚数\n';
+            targetProjects.forEach(p => {
+                const mats = Array.isArray(p.assignedMaterials)
+                    ? p.assignedMaterials.map(am => `${am.maker ? am.maker + '/' : ''}${am.name}[${am.color}]`).join(' / ')
+                    : '';
+                const photoCount = Array.isArray(p.photos) ? p.photos.length : 0;
+                const notesClean = (p.notes || '').replace(/\r?\n/g, ' ');
+
+                csv += [
+                    csvCell(p.name),
+                    csvCell(p.address || ''),
+                    csvCell(p.status || '施工予定'),
+                    csvCell(p.estDate || ''),
+                    csvCell(p.startDate || ''),
+                    csvCell(p.endDate || ''),
+                    csvCell(mats),
+                    csvCell(notesClean),
+                    csvCell(`${photoCount}枚`)
+                ].join(',') + '\n';
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const yearTag = yearFilter === 'all' ? '全期間' : `${yearFilter}年`;
+            a.href = url;
+            a.download = `顧客施工一覧_${yearTag}_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`顧客・施工一覧CSV（${targetProjects.length}件）を出力しました`);
+        }
+
+        function exportFullBackup() {
+            if (appState.projects.length === 0 && appState.materials.length === 0 && appState.mixPresets.length === 0) {
+                return showToast('バックアップするデータがありません');
+            }
+
+            const backupPayload = {
+                app: 'Paint Management Pro',
+                version: 2,
+                exportedAt: new Date().toISOString(),
+                groupId: currentGroup || 'local',
+                projects: appState.projects,
+                materials: appState.materials,
+                mixPresets: appState.mixPresets || []
+            };
+
+            const jsonStr = JSON.stringify(backupPayload, null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const idPrefix = currentGroup ? `${currentGroup}_` : '';
+            a.href = url;
+            a.download = `PaintManagementPro_全データバックアップ_${idPrefix}${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`写真を含む全データ（案件${appState.projects.length}件・材料${appState.materials.length}件・配合メモ${(appState.mixPresets || []).length}件）を保存しました`);
+        }
+
+        async function importFullBackup(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async function(ev) {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    if (!parsed || (!Array.isArray(parsed.projects) && !Array.isArray(parsed.materials))) {
+                        input.value = '';
+                        return showToast('エラー：正しいバックアップファイルではありません');
+                    }
+
+                    const restoredProjects = Array.isArray(parsed.projects) ? parsed.projects : [];
+                    const restoredMaterials = Array.isArray(parsed.materials) ? parsed.materials : [];
+                    const restoredMixPresets = Array.isArray(parsed.mixPresets) ? parsed.mixPresets : [];
+
+                    const okConfirm = confirm(
+                        `バックアップファイルを復元しますか？\n` +
+                        `・案件（現場写真含む）：${restoredProjects.length} 件\n` +
+                        `・材料・在庫：${restoredMaterials.length} 件\n` +
+                        `・2液配合メモ：${restoredMixPresets.length} 件\n\n` +
+                        `※現在のデータはバックアップの内容で上書き更新されます。`
+                    );
+                    if (!okConfirm) {
+                        input.value = '';
+                        return;
+                    }
+
+                    appState.projects = sortProjectsByNewest(restoredProjects.map((p, idx) => ({
+                        ...p,
+                        id: String(p.id || (Date.now() + idx))
+                    })));
+                    appState.materials = restoredMaterials;
+                    appState.mixPresets = restoredMixPresets;
+                    saveLocalCache();
+                    renderAll();
+
+                    if (isValidGroup(currentGroup) && isValidPin(currentPin) && isCloudAuthorized && db) {
+                        showToast('クラウドへ復元データを同期しています...');
+                        const groupDocRef = db.collection('paint_groups').doc(currentGroup);
+                        const projectsColRef = groupDocRef.collection('projects');
+
+                        await groupDocRef.set({
+                            pin: currentPin,
+                            materials: appState.materials,
+                            mixPresets: appState.mixPresets,
+                            updatedAt: Date.now()
+                        }, { merge: true });
+
+                        const existingSnap = await projectsColRef.get();
+                        const newIds = new Set(appState.projects.map(p => String(p.id)));
+                        for (const doc of existingSnap.docs) {
+                            if (!newIds.has(doc.id)) {
+                                await doc.ref.delete();
+                            }
+                        }
+
+                        for (const proj of appState.projects) {
+                            await projectsColRef.doc(String(proj.id)).set({
+                                ...proj,
+                                updatedAt: Date.now()
+                            }, { merge: true });
+                        }
+                        updateSyncStatus(`復元・同期完了 (${currentGroup})`, 'cloud');
+                    }
+
+                    showToast(`復元が完了しました（案件${appState.projects.length}件・材料${appState.materials.length}件）`);
+                } catch (err) {
+                    console.error('Backup restore error:', err);
+                    showToast('エラー：バックアップファイルの読み込みに失敗しました');
+                } finally {
+                    input.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // ==========================================
+        // 材料・在庫管理
+        // ==========================================
+        function updateNewFormNetPreview() {
+            const rawVal = parseFloat(document.getElementById('mat-weight')?.value);
+            const tareVal = parseFloat(document.getElementById('mat-form-can-tare')?.value) || 0;
+            const hintEl = document.getElementById('mat-form-net-hint');
+            if (!hintEl) return;
+
+            if (!isNaN(rawVal) && tareVal > 0) {
+                const net = formatWeightKg(rawVal - tareVal);
+                hintEl.textContent = `正味: ${net}kg`;
+            } else {
+                hintEl.textContent = '';
+            }
+        }
+
+        function addMaterial(e) {
+            e.preventDefault();
+            const maker = document.getElementById('mat-maker').value.trim();
+            const name = document.getElementById('mat-name').value.trim();
+            const color = document.getElementById('mat-color').value.trim();
+            const rawWeight = parseFloat(document.getElementById('mat-weight').value);
+            const formTareSel = document.getElementById('mat-form-can-tare');
+            const tareWeight = parseFloat(formTareSel?.value) || 0;
+            const selectedOpt = formTareSel?.options[formTareSel.selectedIndex];
+            const canLabel = selectedOpt?.dataset?.label || '';
+            if (!name || isNaN(rawWeight)) return;
+
+            const netWeight = formatWeightKg(rawWeight - tareWeight);
+            const now = Date.now();
+            const newId = now.toString();
+            const newMaterial = {
+                id: newId,
+                createdAt: now,
+                maker: maker,
+                name: name,
+                color: color || '標準色',
+                weight: netWeight
+            };
+            if (tareWeight > 0) {
+                newMaterial.deductedCan = {
+                    label: canLabel || `${tareWeight}kg缶`,
+                    tare: tareWeight
+                };
+            }
+            appState.materials.unshift(newMaterial);
+            e.target.reset();
+            updateNewFormNetPreview();
+            saveMaterialsOnly();
+
+            if (tareWeight > 0) {
+                showToast(`${canLabel || '缶'}(-${tareWeight}kg)を差し引き、正味 ${netWeight} kg で追加しました`);
+            } else {
+                showToast('在庫材料を追加しました');
+            }
+        }
+
+        function updateMaterialWeight(id, val) {
+            const m = appState.materials.find(x => x.id === id);
+            const num = parseFloat(val);
+            if (m && !isNaN(num)) {
+                m.weight = formatWeightKg(num);
+                saveMaterialsOnly();
+            }
+        }
+
+        function deductCanTareFromMaterial(id, selectEl) {
+            if (!selectEl) return;
+            const tare = parseFloat(selectEl.value);
+            const selectedOpt = selectEl.options[selectEl.selectedIndex];
+            const canLabel = selectedOpt?.dataset?.label || '';
+            selectEl.value = '';
+
+            if (!tare || isNaN(tare)) return;
+            const m = appState.materials.find(x => x.id === id);
+            if (!m) return;
+
+            const before = Number(m.weight) || 0;
+            const after = formatWeightKg(before - tare);
+            m.weight = after;
+            m.deductedCan = {
+                label: canLabel || `${tare}kg缶`,
+                tare: tare
+            };
+            saveMaterialsOnly();
+            showToast(`「${m.name}」から${canLabel || '缶'}(-${tare}kg)を差し引き、${after} kg に更新しました`);
+        }
+
+        function deleteMaterial(id) {
+            if (!confirm('この材料を在庫一覧から削除しますか？')) return;
+            appState.materials = appState.materials.filter(m => m.id !== id);
+            const targetSel = document.getElementById('ble-auto-target');
+            if (targetSel && targetSel.value === `mat:${id}`) {
+                targetSel.value = 'new_form';
+            }
+            saveMaterialsOnly();
+            showToast('材料を削除しました');
+        }
+
+        // ==========================================
+        // BLEデジタルはかり 制御
+        // ==========================================
+        function updateBleAutoTargetOptions() {
+            const sel = document.getElementById('ble-auto-target');
+            if (!sel) return;
+            const prev = sel.value || 'new_form';
+            const matOptions = appState.materials.map(m => {
+                const prefix = m.maker ? `${m.maker} / ` : '';
+                return `<option value="mat:${m.id}" class="bg-dark-900 text-white">自動追従：${escapeHtml(prefix + m.name)}［${escapeHtml(m.color)}］</option>`;
+            }).join('');
+
+            sel.innerHTML = `
+                <option value="new_form" class="bg-dark-900 text-white">新規登録フォームの「重さ欄」へ自動入力</option>
+                ${matOptions}
+                <option value="none" class="bg-dark-900 text-white">自動格納しない（モニター表示のみ）</option>
+            `;
+
+            if ([...sel.options].some(o => o.value === prev)) {
+                sel.value = prev;
+            } else {
+                sel.value = 'new_form';
+            }
+        }
+
+        function setBleAutoTargetToMaterial(id) {
+            const sel = document.getElementById('ble-auto-target');
+            if (!sel) return;
+            const targetVal = `mat:${id}`;
+            if (sel.value === targetVal) {
+                sel.value = 'new_form';
+                showToast('自動追従を解除しました');
+            } else {
+                sel.value = targetVal;
+                const m = appState.materials.find(x => x.id === id);
+                showToast(`「${m ? m.name : '選択材料'}」を自動追従ターゲットに設定しました`);
+            }
+            bleLastCommittedKey = '';
+            renderAll();
+        }
+
+        function onBleAutoTargetChange() {
+            bleLastCommittedKey = '';
+            renderAll();
+        }
+
+        function getSelectedBleTareInfo() {
+            const sel = document.getElementById('ble-can-tare');
+            if (!sel) return { tare: 0, label: '' };
+            const tare = parseFloat(sel.value) || 0;
+            const selectedOpt = sel.options[sel.selectedIndex];
+            const label = selectedOpt?.dataset?.label || '';
+            return { tare, label };
+        }
+
+        function getBleNetWeightKg() {
+            if (bleLatestWeightKg === null || isNaN(bleLatestWeightKg)) return null;
+            const { tare } = getSelectedBleTareInfo();
+            return formatWeightKg(bleLatestWeightKg - tare);
+        }
+
+        function onBleCanTareChange() {
+            bleLastCommittedKey = '';
+            updateBleNetWeightPreview();
+            triggerAutoRouteIfReady(bleIsStable);
+        }
+
+        function updateBleNetWeightPreview() {
+            const netEl = document.getElementById('ble-net-weight-display');
+            const noteEl = document.getElementById('ble-tare-offset-note');
+            const { tare, label } = getSelectedBleTareInfo();
+            if (noteEl) {
+                if (tare > 0 && bleSoftZeroOffsetKg > 0) {
+                    noteEl.textContent = `風袋: -${tare}kg (${label}) + ゼロ補正: -${bleSoftZeroOffsetKg}kg`;
+                } else if (tare > 0) {
+                    noteEl.textContent = `風袋差し引き: -${tare}kg (${label})`;
+                } else if (bleSoftZeroOffsetKg > 0) {
+                    noteEl.textContent = `風袋ゼロ基準済: -${bleSoftZeroOffsetKg}kg`;
+                } else {
+                    noteEl.textContent = '風袋差し引き: 0kg';
+                }
+            }
+            if (!netEl) return;
+            const net = getBleNetWeightKg();
+            netEl.textContent = net !== null ? String(net) : '--.-';
+        }
+
+        function updateStabilityUI(state) {
+            const badge = document.getElementById('ble-stability-badge');
+            const netBox = document.getElementById('ble-net-weight-box');
+            const netLabel = document.getElementById('ble-net-weight-label');
+            const netDisplay = document.getElementById('ble-net-weight-display');
+            if (!badge) return;
+
+            if (state === 'stable') {
+                if (!bleBeepPlayedForCurrentStable) {
+                    playBeepPattern();
+                    bleBeepPlayedForCurrentStable = true;
+                }
+                bleIsStable = true;
+                badge.textContent = '安定確定';
+                badge.className = 'text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400 text-emerald-300';
+                if (netBox) {
+                    netBox.className = 'flex items-center justify-between sm:justify-end gap-3 bg-dark-950 border-2 border-emerald-400 rounded-2xl px-4 py-2.5 shadow-[0_0_30px_-4px_rgba(52,211,153,0.45)] sm:ml-auto transition-all';
+                }
+                if (netLabel) {
+                    netLabel.textContent = '正味重量（安定確定）';
+                    netLabel.className = 'text-xs font-black text-emerald-300 block leading-tight tracking-wide';
+                }
+                if (netDisplay) {
+                    netDisplay.className = 'text-4xl md:text-5xl font-black text-emerald-300 tracking-tight tabular-nums leading-none drop-shadow-[0_0_12px_rgba(52,211,153,0.5)]';
+                }
+            } else if (state === 'measuring') {
+                bleBeepPlayedForCurrentStable = false;
+                bleIsStable = false;
+                badge.textContent = '計測中...';
+                badge.className = 'text-[11px] font-black px-2.5 py-0.5 rounded-full bg-amber-500/25 border border-amber-400 text-amber-300 animate-pulse';
+                if (netBox) {
+                    netBox.className = 'flex items-center justify-between sm:justify-end gap-3 bg-dark-950 border-2 border-amber-400 rounded-2xl px-4 py-2.5 shadow-[0_0_25px_-5px_rgba(251,191,36,0.35)] sm:ml-auto transition-all';
+                }
+                if (netLabel) {
+                    netLabel.textContent = '正味重量（計測中...）';
+                    netLabel.className = 'text-xs font-black text-amber-300 block leading-tight tracking-wide';
+                }
+                if (netDisplay) {
+                    netDisplay.className = 'text-4xl md:text-5xl font-black text-amber-300 tracking-tight tabular-nums leading-none drop-shadow-[0_0_12px_rgba(251,191,36,0.45)]';
+                }
+            } else {
+                bleBeepPlayedForCurrentStable = false;
+                bleIsStable = false;
+                badge.textContent = '待機中';
+                badge.className = 'text-[11px] font-black px-2.5 py-0.5 rounded-full bg-dark-850 border border-dark-700 text-gray-400';
+                if (netBox) {
+                    netBox.className = 'flex items-center justify-between sm:justify-end gap-3 bg-dark-950 border-2 border-emerald-500/50 rounded-2xl px-4 py-2.5 shadow-[0_0_20px_-5px_rgba(16,185,129,0.2)] sm:ml-auto transition-all';
+                }
+                if (netLabel) {
+                    netLabel.textContent = '正味重量（自動計算）';
+                    netLabel.className = 'text-xs font-black text-emerald-300 block leading-tight tracking-wide';
+                }
+                if (netDisplay) {
+                    netDisplay.className = 'text-4xl md:text-5xl font-black text-emerald-300 tracking-tight tabular-nums leading-none';
+                }
+            }
+        }
+
+        function triggerAutoRouteIfReady(isStableNow) {
+            const netWeight = getBleNetWeightKg();
+            if (netWeight === null) return;
+
+            const stableOnly = document.getElementById('ble-stable-only-toggle')?.checked ?? true;
+            if (stableOnly && !isStableNow) return;
+
+            const target = document.getElementById('ble-auto-target')?.value || 'new_form';
+            if (target === 'none') return;
+
+            if (target === 'new_form') {
+                const weightField = document.getElementById('mat-weight');
+                const formTareSelect = document.getElementById('mat-form-can-tare');
+                if (formTareSelect) formTareSelect.value = '0';
+                if (weightField) {
+                    weightField.value = netWeight;
+                    updateNewFormNetPreview();
+                }
+                return;
+            }
+
+            if (target.startsWith('mat:')) {
+                const matId = target.slice(4);
+                const commitKey = `${matId}:${netWeight}`;
+                if (bleLastCommittedKey === commitKey) return;
+
+                clearTimeout(bleAutoCommitTimer);
+                bleAutoCommitTimer = setTimeout(() => {
+                    const m = appState.materials.find(x => x.id === matId);
+                    if (!m) return;
+                    const { tare, label } = getSelectedBleTareInfo();
+                    m.weight = netWeight;
+                    if (tare > 0) {
+                        m.deductedCan = {
+                            label: label || `${tare}kg缶`,
+                            tare: tare
+                        };
+                    }
+                    bleLastCommittedKey = commitKey;
+                    saveMaterialsOnly();
+                    showToast(`【安定自動反映】「${m.name}」の残量を ${netWeight} kg に更新しました`);
+                }, 250);
+            }
+        }
+
+        function setBleLiveWeight(rawKg, hardwareStableHint = null) {
+            const num = parseFloat(rawKg);
+            if (isNaN(num) || num < 0) return;
+
+            bleRawWeightKg = formatWeightKg(num);
+            bleLatestWeightKg = formatWeightKg(Math.max(0, bleRawWeightKg - bleSoftZeroOffsetKg));
+
+            const input = document.getElementById('ble-live-weight-input');
+            if (input && document.activeElement !== input) {
+                input.value = bleLatestWeightKg;
+            }
+            updateBleNetWeightPreview();
+
+            // 2液調合タブの連動がONならリアルタイム反映
+            if (mixMode === 'from_base' && document.getElementById('mix-ble-sync-toggle')?.checked) {
+                const mixInput = document.getElementById('mix-base-input');
+                if (mixInput && document.activeElement !== mixInput) {
+                    mixInput.value = bleLatestWeightKg;
+                    updateMixCalculation();
+                }
+            }
+
+            clearTimeout(bleStabilityTimer);
+            const diff = bleLastReadingForStability === null
+                ? 999
+                : Math.abs(bleLatestWeightKg - bleLastReadingForStability);
+            bleLastReadingForStability = bleLatestWeightKg;
+
+            if (hardwareStableHint === true && diff <= 0.05) {
+                updateStabilityUI('stable');
+                triggerAutoRouteIfReady(true);
+            } else {
+                updateStabilityUI('measuring');
+                triggerAutoRouteIfReady(false);
+                bleStabilityTimer = setTimeout(() => {
+                    updateStabilityUI('stable');
+                    triggerAutoRouteIfReady(true);
+                }, 650);
+            }
+        }
+
+        function onManualScaleInput(val) {
+            const num = parseFloat(val);
+            if (!isNaN(num) && num >= 0) {
+                bleSoftZeroOffsetKg = 0;
+                setBleLiveWeight(num, null);
+            } else {
+                bleRawWeightKg = null;
+                bleLatestWeightKg = null;
+                updateStabilityUI('idle');
+                updateBleNetWeightPreview();
+            }
+        }
+
+        function applyBleWeightToMaterial(id) {
+            const netWeight = getBleNetWeightKg();
+            if (netWeight === null) {
+                const input = document.getElementById('ble-live-weight-input');
+                if (input) input.focus();
+                return showToast('はかりを接続するか、上の計測値欄に重さ(kg)を入力してください');
+            }
+            const m = appState.materials.find(x => x.id === id);
+            if (!m) return;
+
+            const { tare, label } = getSelectedBleTareInfo();
+            m.weight = netWeight;
+            if (tare > 0) {
+                m.deductedCan = {
+                    label: label || `${tare}kg缶`,
+                    tare: tare
+                };
+            }
+            saveMaterialsOnly();
+
+            if (tare > 0) {
+                showToast(`「${m.name}」に${label || '缶'}(-${tare}kg)差し引き後の正味 ${netWeight} kg を反映しました`);
+            } else {
+                showToast(`「${m.name}」の残量に計測値（${netWeight} kg）を反映しました`);
+            }
+        }
+
+        function applyBleWeightToNewForm() {
+            const netWeight = getBleNetWeightKg();
+            if (netWeight === null) {
+                const input = document.getElementById('ble-live-weight-input');
+                if (input) input.focus();
+                return showToast('反映する計測値(kg)がありません');
+            }
+            const weightField = document.getElementById('mat-weight');
+            const formTareSelect = document.getElementById('mat-form-can-tare');
+            if (formTareSelect) {
+                formTareSelect.value = '0';
+            }
+            if (weightField) {
+                weightField.value = netWeight;
+                updateNewFormNetPreview();
+                const { tare, label } = getSelectedBleTareInfo();
+                showToast(tare > 0
+                    ? `${label || '缶'}(-${tare}kg)差し引き後の正味 ${netWeight} kg を新規欄へ入力しました`
+                    : `新規材料の残量欄に ${netWeight} kg を入力しました`);
+            }
+        }
+
+        async function writeRawCommandToBle(payloads, silent = false) {
+            if (!bleDevice || !bleDevice.gatt || !bleDevice.gatt.connected || bleWritableChars.length === 0) {
+                return false;
+            }
+            let sent = false;
+            for (const ch of bleWritableChars) {
+                for (const buf of payloads) {
+                    try {
+                        if (ch.properties.writeWithoutResponse && ch.writeValueWithoutResponse) {
+                            await ch.writeValueWithoutResponse(buf);
+                            sent = true;
+                            break;
+                        } else if (ch.properties.write && ch.writeValue) {
+                            await ch.writeValue(buf);
+                            sent = true;
+                            break;
+                        }
+                    } catch (e) {}
+                }
+                if (sent) break;
+            }
+            return sent;
+        }
+
+        async function sendBleScaleCommand(cmdType) {
+            unlockAudio();
+            const encoder = new TextEncoder();
+            const payloads = [encoder.encode('T\r\n'), encoder.encode('TARE\r\n')];
+
+            const hardwareSent = !bleIsEufyDevice
+                ? await writeRawCommandToBle(payloads, false)
+                : false;
+
+            if (bleRawWeightKg !== null) {
+                bleSoftZeroOffsetKg = bleRawWeightKg;
+                bleLastCommittedKey = '';
+                setBleLiveWeight(bleRawWeightKg, true);
+            }
+
+            if (hardwareSent) {
+                showToast('はかり本体へ「風袋引き(T)」コマンドを送信しました');
+            } else if (bleRawWeightKg !== null) {
+                showToast(`現在の重さ（${bleRawWeightKg}kg）を基準に風袋ゼロ化しました`);
+            } else {
+                showToast('先にはかりを接続するか計測値を入力してください');
+            }
+        }
+
+        function stopBlePolling() {
+            if (blePollingTimer) {
+                clearInterval(blePollingTimer);
+                blePollingTimer = null;
+            }
+        }
+
+        function startAndScalePolling() {
+            stopBlePolling();
+            const encoder = new TextEncoder();
+            const queryCmds = [encoder.encode('Q\r\n')];
+            blePollingTimer = setInterval(() => {
+                if (bleDevice && bleDevice.gatt && bleDevice.gatt.connected) {
+                    writeRawCommandToBle(queryCmds, true);
+                } else {
+                    stopBlePolling();
+                }
+            }, 350);
+        }
+
+        function updateBleDisconnectButton(connected) {
+            const btn = document.getElementById('ble-disconnect-btn');
+            if (!btn) return;
+            if (connected) {
+                btn.disabled = false;
+                btn.className = 'bg-red-500/15 hover:bg-red-500/25 border border-red-500/60 text-red-300 font-extrabold text-xs px-3 py-2.5 rounded-xl transition flex items-center gap-1.5 cursor-pointer';
+            } else {
+                btn.disabled = true;
+                btn.className = 'bg-dark-850 border border-dark-700 text-gray-500 opacity-50 cursor-not-allowed font-extrabold text-xs px-3 py-2.5 rounded-xl transition flex items-center gap-1.5';
+            }
+        }
+
+        function resetBleConnectedUI(toastMsg = '') {
+            stopBlePolling();
+            bleWritableChars = [];
+            bleAsciiBuffer = '';
+            bleDevice = null;
+            updateStabilityUI('idle');
+            updateBleDisconnectButton(false);
+            document.getElementById('ble-text').textContent = 'はかり接続';
+            const mixBleBtn = document.getElementById('mix-ble-btn-text');
+            if (mixBleBtn) mixBleBtn.textContent = 'はかり接続';
+            const mixDot = document.getElementById('mix-live-dot');
+            if (mixDot) mixDot.className = 'w-2.5 h-2.5 rounded-full bg-gray-600';
+            document.getElementById('ble-device-name').textContent = '未接続';
+            document.getElementById('ble-device-name').className = 'text-[11px] font-bold text-gray-500 truncate mt-0.5';
+            document.getElementById('ble-live-dot').className = 'w-3 h-3 rounded-full bg-gray-600 flex-shrink-0';
+            if (toastMsg) {
+                showToast(toastMsg);
+            }
+        }
+
+        function disconnectBLE() {
+            if (!bleDevice) {
+                resetBleConnectedUI('はかりは接続されていません');
+                return;
+            }
+            try {
+                if (bleDevice.gatt && bleDevice.gatt.connected) {
+                    bleDevice.gatt.disconnect();
+                } else {
+                    resetBleConnectedUI('BLEデジタルはかりの接続を解除しました');
+                }
+            } catch (e) {
+                resetBleConnectedUI('BLEデジタルはかりの接続を解除しました');
+            }
+        }
+
+        function parseAndAsciiLine(line) {
+            if (!line) return null;
+            const clean = line.replace(/\0/g, '').trim();
+            if (!clean) return null;
+
+            if (/^OL\b/i.test(clean)) {
+                return null;
+            }
+
+            let stableHint = null;
+            if (/^(ST|QT)\b/i.test(clean)) stableHint = true;
+            if (/^US\b/i.test(clean)) stableHint = false;
+
+            const match = clean.match(/(?:^(?:ST|US|QT|NT|GS)\s*,?\s*)?([+-]?\s*\d+(?:\.\d+)?)\s*(kg|g|lb|oz)?/i);
+            if (!match) return null;
+
+            let val = parseFloat(match[1].replace(/\s+/g, ''));
+            if (isNaN(val)) return null;
+            if (val < 0) val = 0;
+
+            const unit = (match[2] || '').toLowerCase();
+            if (unit === 'g') {
+                val = val / 1000;
+            } else if (unit === 'lb') {
+                val = val * 0.453592;
+            } else if (unit === 'oz') {
+                val = val * 0.0283495;
+            } else if (!unit) {
+                if (bleIsAndScale || Math.abs(val) > 30) {
+                    val = val / 1000;
+                }
+            }
+
+            if (val >= 0 && val <= 250) {
+                return { kg: formatWeightKg(val), stable: stableHint };
+            }
+            return null;
+        }
+
+        function parseBleScaleDataView(dataView, charUuid = '') {
+            if (!dataView || dataView.byteLength < 1) return null;
+            const bytes = new Uint8Array(dataView.buffer, dataView.byteOffset, dataView.byteLength);
+
+            try {
+                if (bleIsEufyDevice || bytes[0] === 0xCF) {
+                    if (bytes[0] !== 0xCF || bytes.length < 7) return null;
+                    const packetType = bytes[1];
+                    if (packetType !== 0x01 && packetType !== 0x00) return null;
+
+                    let raw16 = (bytes[4] << 8) | bytes[3];
+                    let kg = raw16 / 100;
+                    if (kg < 4.5 || kg > 180) {
+                        raw16 = (bytes[5] << 8) | bytes[4];
+                        kg = raw16 / 100;
+                    }
+                    if (kg < 4.5 || kg > 180) return null;
+
+                    const isLocked = (bytes[2] === 0x00 || bytes[2] === 0x01) && (bytes.length >= 9 ? bytes[8] === 0x00 || bytes[8] === 0x01 : false);
+                    return { kg: formatWeightKg(kg), stable: isLocked ? true : null };
+                }
+
+                if (charUuid.includes('2a9d') && dataView.byteLength >= 3) {
+                    const flags = dataView.getUint8(0);
+                    const isImperial = (flags & 0x01) !== 0;
+                    const rawVal = dataView.getUint16(1, true);
+                    if (rawVal >= 0 && rawVal < 60000) {
+                        const kg = isImperial ? (rawVal * 0.01 * 0.453592) : (rawVal * 0.005);
+                        if (kg >= 0 && kg <= 250) {
+                            return { kg: formatWeightKg(kg), stable: null };
+                        }
+                    }
+                }
+
+                const decoder = new TextDecoder('utf-8');
+                const chunk = decoder.decode(bytes);
+                if (/[\x20-\x7E\r\n]/.test(chunk)) {
+                    bleAsciiBuffer += chunk;
+                    if (bleAsciiBuffer.length > 256) {
+                        bleAsciiBuffer = bleAsciiBuffer.slice(-128);
+                    }
+
+                    if (/[\r\n]/.test(bleAsciiBuffer)) {
+                        const lines = bleAsciiBuffer.split(/[\r\n]+/);
+                        bleAsciiBuffer = lines.pop() || '';
+                        for (let i = lines.length - 1; i >= 0; i--) {
+                            const parsedLine = parseAndAsciiLine(lines[i]);
+                            if (parsedLine) return parsedLine;
+                        }
+                    } else {
+                        const directParsed = parseAndAsciiLine(bleAsciiBuffer);
+                        if (directParsed && /(?:g|kg|lb|oz)\s*$/i.test(bleAsciiBuffer.trim())) {
+                            bleAsciiBuffer = '';
+                            return directParsed;
+                        }
+                    }
+                }
+            } catch (err) {
+                console.warn('BLE parse warning:', err);
+            }
+            return null;
+        }
+
+        async function connectBLE(scanAllDevices = false) {
+            unlockAudio();
+            const ua = navigator.userAgent || '';
+            const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            const isAndroid = /Android/i.test(ua);
+
+            if (!navigator.bluetooth) {
+                if (isIOS) {
+                    return showToast('iPhone/iPadは標準Safari非対応です。Bluefyアプリから開いてください');
+                }
+                if (isAndroid) {
+                    return showToast('AndroidはGoogle Chromeブラウザから開いてBluetoothをONにしてください');
+                }
+                return showToast('このブラウザはWeb Bluetooth非対応です（Chrome / Edge / Bluefy推奨）');
+            }
+
+            try {
+                const allScaleOptionalServices = [
+                    '5699d362-0c53-11e7-93ae-92361f002671',
+                    '0000181d-0000-1000-8000-00805f9b34fb',
+                    '0000181b-0000-1000-8000-00805f9b34fb',
+                    '0000ffe0-0000-1000-8000-00805f9b34fb',
+                    '0000fff0-0000-1000-8000-00805f9b34fb',
+                    '0000ff00-0000-1000-8000-00805f9b34fb',
+                    '0000ffb0-0000-1000-8000-00805f9b34fb',
+                    '0000fee0-0000-1000-8000-00805f9b34fb',
+                    '6e400001-b5a3-f393-e0a9-e50e24dcca9e',
+                    '49535343-fe7d-4ae5-8fa9-9fafd205e455'
+                ];
+
+                const requestOptions = scanAllDevices
+                    ? {
+                        acceptAllDevices: true,
+                        optionalServices: allScaleOptionalServices
+                    }
+                    : {
+                        filters: [
+                            { services: ['5699d362-0c53-11e7-93ae-92361f002671'] },
+                            { services: ['0000181d-0000-1000-8000-00805f9b34fb'] },
+                            { services: ['0000181b-0000-1000-8000-00805f9b34fb'] },
+                            { services: ['0000ffe0-0000-1000-8000-00805f9b34fb'] },
+                            { services: ['0000fff0-0000-1000-8000-00805f9b34fb'] },
+                            { services: ['0000ff00-0000-1000-8000-00805f9b34fb'] },
+                            { services: ['0000ffb0-0000-1000-8000-00805f9b34fb'] },
+                            { services: ['6e400001-b5a3-f393-e0a9-e50e24dcca9e'] },
+                            { services: ['49535343-fe7d-4ae5-8fa9-9fafd205e455'] },
+                            { namePrefix: 'A&D' },
+                            { namePrefix: 'AND' },
+                            { namePrefix: 'SH-' },
+                            { namePrefix: 'Eufy' },
+                            { namePrefix: 'Scale' },
+                            { namePrefix: 'Smart' },
+                            { namePrefix: 'Weigh' },
+                            { namePrefix: 'BLE' },
+                            { namePrefix: 'HM-' },
+                            { namePrefix: 'BT-' }
+                        ],
+                        optionalServices: allScaleOptionalServices
+                    };
+
+                const device = await navigator.bluetooth.requestDevice(requestOptions);
+                bleDevice = device;
+                bleWritableChars = [];
+                bleSoftZeroOffsetKg = 0;
+                bleLastCommittedKey = '';
+                bleAsciiBuffer = '';
+                stopBlePolling();
+
+                const devName = device.name || 'BLEデジタルはかり';
+                bleIsAndScale = /sh-|awp|a&d|and|ad-/i.test(devName);
+                bleIsEufyDevice = !bleIsAndScale && /eufy|smart\s*scale|t914/i.test(devName);
+
+                document.getElementById('ble-text').textContent = `${devName} 接続済`;
+                const mixBleBtn = document.getElementById('mix-ble-btn-text');
+                if (mixBleBtn) mixBleBtn.textContent = `${devName} 接続済`;
+                const mixDot = document.getElementById('mix-live-dot');
+                if (mixDot) mixDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+                document.getElementById('ble-device-name').textContent = `接続中: ${devName}`;
+                document.getElementById('ble-device-name').className = 'text-[11px] font-bold text-emerald-400 truncate mt-0.5';
+                document.getElementById('ble-live-dot').className = 'w-3 h-3 rounded-full bg-emerald-400 animate-pulse flex-shrink-0';
+                updateBleDisconnectButton(true);
+
+                device.addEventListener('gattserverdisconnected', () => {
+                    resetBleConnectedUI('BLEデジタルはかりが切断されました');
+                });
+
+                const server = await device.gatt.connect();
+                let services = [];
+                try {
+                    services = await server.getPrimaryServices();
+                } catch (srvErr) {
+                    await new Promise(r => setTimeout(r, 1000));
+                    services = await server.getPrimaryServices();
+                }
+
+                for (const service of services) {
+                    const sUuid = (service.uuid || '').toLowerCase();
+                    if (sUuid.includes('5699d362')) {
+                        bleIsAndScale = true;
+                        bleIsEufyDevice = false;
+                        if (!device.name) {
+                            document.getElementById('ble-text').textContent = 'A&D BLEはかり 接続済';
+                            if (mixBleBtn) mixBleBtn.textContent = 'A&D BLEはかり 接続済';
+                            document.getElementById('ble-device-name').textContent = '接続中: A&D BLEはかり';
+                        }
+                    }
+                    try {
+                        const chars = await service.getCharacteristics();
+                        for (const ch of chars) {
+                            const cUuid = (ch.uuid || '').toLowerCase();
+                            if (ch.properties.write || ch.properties.writeWithoutResponse) {
+                                bleWritableChars.push(ch);
+                            }
+                            if (ch.properties.notify || ch.properties.indicate) {
+                                if (bleIsEufyDevice && !cUuid.includes('ffe4') && !cUuid.includes('fff4') && !cUuid.includes('2a9d')) {
+                                    continue;
+                                }
+                                try {
+                                    await ch.startNotifications();
+                                    ch.addEventListener('characteristicvaluechanged', (ev) => {
+                                        const parsed = parseBleScaleDataView(ev.target.value, cUuid);
+                                        if (parsed && parsed.kg !== null) {
+                                            setBleLiveWeight(parsed.kg, parsed.stable);
+                                        }
+                                    });
+                                } catch (subErr) {}
+                            }
+                        }
+                    } catch (e) {}
+                }
+
+                if (bleIsAndScale || bleWritableChars.length > 0) {
+                    startAndScalePolling();
+                }
+
+                const connectedLabel = document.getElementById('ble-device-name').textContent.replace('接続中: ', '');
+                showToast(`${connectedLabel} に接続しました`);
+            } catch (e) {
+                console.warn('BLE connect error:', e);
+                const errName = String((e && e.name) || '');
+                const errMsg = String((e && e.message) || '');
+                const fullErr = `${errName} ${errMsg}`;
+
+                if (errName === 'NotFoundError' || /cancel|abort|dismiss/i.test(fullErr)) {
+                    showToast('はかりの選択をキャンセルしました');
+                    return;
+                }
+
+                resetBleConnectedUI();
+
+                if (isIOS) {
+                    showToast(`iPhone接続エラー: 設定からBluefyのBluetooth許可を確認してください (${errName || '接続失敗'})`);
+                } else if (isAndroid) {
+                    if (/no services/i.test(fullErr)) {
+                        showToast('Androidエラー: スマホのBluetooth設定でペアリング済みの場合は「削除」し、位置情報をONにしてください');
+                    } else {
+                        showToast(`Android接続エラー: 端末のBluetoothと位置情報(付近のデバイス)権限をONにしてください (${errName || '接続失敗'})`);
+                    }
+                } else {
+                    showToast(`Bluetooth接続エラー: ${errMsg || errName || '機器の電源とBluetoothを確認してください'}`);
+                }
+            }
+        }
+
+        function exportCSV() {
+            if (appState.materials.length === 0) return showToast('出力する在庫データがありません');
+            let csv = '\uFEFFメーカー,材料名,色番号,残量(kg)\n';
+            appState.materials.forEach(m => {
+                csv += `${csvCell(m.maker || '')},${csvCell(m.name)},${csvCell(m.color)},${m.weight}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `在庫一覧_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('在庫CSVファイルを出力しました');
+        }
+
+        function copyInventoryList() {
+            if (appState.materials.length === 0) return showToast('コピーする在庫データがありません');
+            const lines = ['【Paint Management Pro 在庫一覧】'];
+            appState.materials.forEach(m => {
+                const makerPrefix = m.maker ? `${m.maker} / ` : '';
+                lines.push(`・${makerPrefix}${m.name} [${m.color}] : ${m.weight} kg`);
+            });
+            navigator.clipboard.writeText(lines.join('\n')).then(() => {
+                showToast('在庫リストをクリップボードにコピーしました');
+            });
+        }
+
+        function getStatusBadgeClass(status) {
+            if (status === '施工中') return 'bg-gold-500/20 text-gold-400 border-gold-500/40';
+            if (status === '完工済') return 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40';
+            if (status === '見積中') return 'bg-sky-500/20 text-sky-400 border-sky-500/40';
+            return 'bg-dark-800 text-gray-300 border-dark-600';
+        }
+
+        function getProjectPrimaryDate(p) {
+            return p.startDate || p.estDate || p.endDate || '';
+        }
+
+        function getProjectYear(p) {
+            const d = getProjectPrimaryDate(p);
+            if (d && d.length >= 4) return d.slice(0, 4);
+            const ts = Number(p.createdAt || p.id);
+            if (!isNaN(ts) && ts > 1000000000000) {
+                return new Date(ts).getFullYear().toString();
+            }
+            return new Date().getFullYear().toString();
+        }
+
+        function updateYearFilterOptions() {
+            const select = document.getElementById('customer-year-filter');
+            if (!select) return;
+            const currentVal = select.value || 'all';
+            const yearsSet = new Set();
+            appState.projects.forEach(p => yearsSet.add(getProjectYear(p)));
+            const years = Array.from(yearsSet).sort((a, b) => b.localeCompare(a));
+
+            select.innerHTML = `<option value="all" class="bg-dark-900 text-white">すべての年 (${appState.projects.length})</option>` +
+                years.map(y => `<option value="${y}" class="bg-dark-900 text-white">${y}年</option>`).join('');
+
+            if (currentVal === 'all' || yearsSet.has(currentVal)) {
+                select.value = currentVal;
+            } else {
+                select.value = 'all';
+            }
+        }
+
+        function renderAll() {
+            updateBleAutoTargetOptions();
+            renderMixPresets();
+            document.getElementById('project-count-badge').textContent = `${appState.projects.length} 件`;
+
+            // TAB 1: 登録済み案件一覧
+            const pList = document.getElementById('projects-list');
+            if (appState.projects.length === 0) {
+                pList.innerHTML = '<div class="text-center py-10 text-gray-500 text-xs font-bold uppercase tracking-wider bg-dark-900/60 rounded-2xl border border-dark-800">No Registered Projects</div>';
+            } else {
+                pList.innerHTML = appState.projects.map(p => {
+                    const isOpen = expandedProjectIds.has(p.id);
+                    const statusText = p.status || '施工予定';
+                    return `
+                    <div class="bg-dark-900 border ${isOpen ? 'border-gold-500/60' : 'border-dark-700/90 hover:border-dark-600'} rounded-2xl transition shadow-lg overflow-hidden">
+                        <div onclick="toggleProjectCard('${p.id}')" class="p-4 md:p-5 flex items-center justify-between gap-3 cursor-pointer select-none active:bg-dark-850 transition">
+                            <div class="min-w-0 flex-1 space-y-1">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h4 class="font-black text-white text-base tracking-tight truncate">${escapeHtml(p.name)}</h4>
+                                    <span class="flex-shrink-0 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${getStatusBadgeClass(statusText)}">${escapeHtml(statusText)}</span>
+                                    <span class="flex-shrink-0 text-[11px] font-bold text-gold-400 bg-dark-850 border border-dark-700 px-2 py-0.5 rounded-md">着工日: ${escapeHtml(p.startDate) || '未定'}</span>
+                                </div>
+                                <p class="text-xs text-gray-400 truncate">${escapeHtml(p.address) || '住所未登録'}</p>
+                            </div>
+                            <div class="flex-shrink-0 flex items-center gap-2 text-gray-400">
+                                <span class="text-[11px] font-bold ${isOpen ? 'text-gold-400' : 'text-gray-500'}">${isOpen ? '閉じる' : '詳細'}</span>
+                                <svg class="w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-180 text-gold-400' : ''}" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div class="${isOpen ? 'block' : 'hidden'} border-t border-dark-800 p-4 md:p-5 space-y-3.5 bg-dark-900/50">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-extrabold text-gray-400">施工ステータス</span>
+                                <span class="text-xs font-extrabold px-3 py-1 rounded-full border ${getStatusBadgeClass(statusText)}">${escapeHtml(statusText)}</span>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 bg-dark-950/90 border border-dark-800 rounded-xl p-3.5">
+                                <div>
+                                    <span class="block text-[10px] font-bold text-gray-500 mb-0.5">顧客名・現場名称</span>
+                                    <div class="text-xs text-white font-bold break-words">${escapeHtml(p.name)}</div>
+                                </div>
+                                <div>
+                                    <span class="block text-[10px] font-bold text-gray-500 mb-0.5">現場住所・エリア</span>
+                                    <div class="text-xs text-gray-200 break-words">${escapeHtml(p.address) || '未登録'}</div>
+                                </div>
+                            </div>
+
+                            <div class="bg-dark-950/90 border border-dark-800 rounded-xl p-3.5 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-extrabold text-gray-300 uppercase tracking-wider">工程日程・現場メモ</span>
+                                    <span class="text-[10px] font-bold text-gray-500">閲覧専用</span>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    <div class="bg-dark-900/80 border border-dark-800 rounded-lg px-3 py-2">
+                                        <span class="block text-[10px] font-bold text-gray-500 mb-0.5">見積日</span>
+                                        <span class="text-xs font-bold text-gray-200">${escapeHtml(p.estDate) || '未定'}</span>
+                                    </div>
+                                    <div class="bg-dark-900/80 border border-dark-800 rounded-lg px-3 py-2">
+                                        <span class="block text-[10px] font-bold text-gray-500 mb-0.5">着工日</span>
+                                        <span class="text-xs font-bold text-gold-400">${escapeHtml(p.startDate) || '未定'}</span>
+                                    </div>
+                                    <div class="bg-dark-900/80 border border-dark-800 rounded-lg px-3 py-2">
+                                        <span class="block text-[10px] font-bold text-gray-500 mb-0.5">完工予定日</span>
+                                        <span class="text-xs font-bold text-gray-200">${escapeHtml(p.endDate) || '未定'}</span>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <span class="block text-[10px] font-bold text-gray-500 mb-1">現場メモ・特記事項</span>
+                                    <div class="bg-dark-900/80 border border-dark-800 rounded-lg px-3 py-2 text-xs text-gray-200 leading-relaxed whitespace-pre-wrap">${escapeHtml(p.notes) || 'メモなし'}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `}).join('');
+            }
+
+            // TAB 2: 材料・在庫管理
+            const matBadge = document.getElementById('material-count-badge');
+            if (matBadge) matBadge.textContent = `${appState.materials.length} 件`;
+
+            const activeAutoTarget = document.getElementById('ble-auto-target')?.value || 'new_form';
+            const mList = document.getElementById('materials-list');
+            if (appState.materials.length === 0) {
+                mList.innerHTML = '<div class="text-center py-8 text-gray-500 text-xs font-bold uppercase tracking-wider bg-dark-900/60 rounded-2xl border border-dark-800">No Inventory Items</div>';
+            } else {
+                const matSortMode = document.getElementById('material-sort')?.value || 'newest';
+                const sortedMaterials = [...appState.materials].sort((a, b) => {
+                    if (matSortMode === 'kana') {
+                        return (a.name || '').localeCompare(b.name || '', 'ja');
+                    }
+                    if (matSortMode === 'maker') {
+                        const ma = a.maker || 'んんん';
+                        const mb = b.maker || 'んんん';
+                        const cmp = ma.localeCompare(mb, 'ja');
+                        return cmp !== 0 ? cmp : (a.name || '').localeCompare(b.name || '', 'ja');
+                    }
+                    if (matSortMode === 'weight_desc') {
+                        return (Number(b.weight) || 0) - (Number(a.weight) || 0);
+                    }
+                    if (matSortMode === 'weight_asc') {
+                        return (Number(a.weight) || 0) - (Number(b.weight) || 0);
+                    }
+                    const ta = Number(a.createdAt || a.id) || 0;
+                    const tb = Number(b.createdAt || b.id) || 0;
+                    return tb - ta;
+                });
+
+                mList.innerHTML = sortedMaterials.map(m => {
+                    const pct = Math.min(100, Math.round((m.weight / 16) * 100));
+                    const isLowStock = Number(m.weight) <= 2.0;
+                    const deductedInfo = m.deductedCan && m.deductedCan.label ? m.deductedCan : null;
+                    const isAutoTracked = activeAutoTarget === `mat:${m.id}`;
+
+                    return `
+                    <div class="bg-dark-900 border ${isAutoTracked ? 'border-emerald-400/80 ring-1 ring-emerald-400/30' : 'border-dark-700/90 hover:border-gold-500/40'} rounded-xl px-3.5 py-2.5 transition shadow-md">
+                        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    ${m.maker ? `<span class="text-[10px] font-bold text-gray-400 bg-dark-850 border border-dark-700 px-1.5 py-0.5 rounded">${escapeHtml(m.maker)}</span>` : ''}
+                                    <span class="font-black text-white text-sm tracking-tight truncate">${escapeHtml(m.name)}</span>
+                                    <span class="text-[11px] font-extrabold text-gold-400 bg-dark-950 px-2 py-0.5 rounded border border-dark-700">${escapeHtml(m.color)}</span>
+                                    ${isAutoTracked ? `<span class="text-[10px] font-black text-emerald-300 bg-emerald-500/20 border border-emerald-500/50 px-2 py-0.5 rounded-full animate-pulse">⚡はかり自動追従中</span>` : ''}
+                                </div>
+                                <div class="w-full max-w-xs h-1 bg-dark-950 rounded-full overflow-hidden mt-1.5">
+                                    <div class="h-full ${isLowStock ? 'bg-red-500' : 'bg-gradient-to-r from-gold-600 to-gold-400'} transition-all duration-300" style="width: ${pct}%"></div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between xl:justify-end gap-1.5 flex-wrap flex-shrink-0 pt-1.5 xl:pt-0 border-t xl:border-t-0 border-dark-800/80">
+                                <div class="flex items-center gap-1.5">
+                                    <select onchange="deductCanTareFromMaterial('${m.id}', this);" title="現在の数値から選択した缶の重さを差し引く" class="bg-dark-850 hover:bg-dark-800 border border-gold-500/40 text-gold-400 cursor-pointer font-extrabold text-[11px] px-2 py-1.5 rounded-lg focus:outline-none">
+                                        <option value="" data-label="">缶を引く...</option>
+                                        <option value="1.1" data-label="18L缶">18L缶 (-1.1kg)</option>
+                                        <option value="0.85" data-label="10L缶">10L缶 (-0.85kg)</option>
+                                        <option value="0.58" data-label="6L缶(1/3)">6L缶(1/3) (-0.58kg)</option>
+                                        <option value="0.38" data-label="4L丸缶">4L丸缶 (-0.38kg)</option>
+                                        <option value="0.38" data-label="4L角缶">4L角缶 (-0.38kg)</option>
+                                        <option value="0.24" data-label="2L縦缶">2L縦缶 (-0.24kg)</option>
+                                        <option value="1" data-label="プラペール缶">プラペール缶 (-1kg)</option>
+                                        <option value="1.65" data-label="鉄ペール缶">鉄ペール缶 (-1.65kg)</option>
+                                    </select>
+                                    ${deductedInfo ? `
+                                        <span title="缶引き済み（-${deductedInfo.tare}kg）" class="inline-flex items-center gap-1 bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-extrabold text-[11px] px-2 py-1 rounded-lg whitespace-nowrap">
+                                            <span>${escapeHtml(deductedInfo.label)}</span>
+                                            <span>☑️</span>
+                                        </span>
+                                    ` : ''}
+                                </div>
+
+                                <button type="button" onclick="setBleAutoTargetToMaterial('${m.id}')" title="はかりに載せた瞬間にこの塗料へ自動反映する" class="${isAutoTracked ? 'bg-emerald-500 text-dark-950 border-emerald-400' : 'bg-dark-850 hover:bg-dark-800 border-emerald-500/40 text-emerald-300'} border font-extrabold text-[11px] px-2 py-1.5 rounded-lg transition whitespace-nowrap">
+                                    ${isAutoTracked ? '追従解除' : '自動追従'}
+                                </button>
+
+                                <button type="button" onclick="applyBleWeightToMaterial('${m.id}')" title="現在のBluetoothはかり計測値を即座に反映" class="bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/50 text-emerald-400 font-extrabold text-[11px] px-2.5 py-1.5 rounded-lg transition flex items-center gap-1 whitespace-nowrap">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0" />
+                                    </svg>
+                                    <span>今すぐ反映</span>
+                                </button>
+
+                                <div class="flex items-baseline gap-1 bg-dark-950 border border-dark-800 rounded-lg px-2 py-1">
+                                    <input type="number" step="0.0001" value="${m.weight}" onchange="updateMaterialWeight('${m.id}', this.value)" class="w-24 bg-dark-900 border border-dark-700 rounded px-1.5 py-0.5 text-center text-base font-black ${isLowStock ? 'text-red-400' : 'text-gold-300'} tabular-nums focus:outline-none focus:border-gold-500">
+                                    <span class="text-[11px] font-extrabold text-gray-400">kg</span>
+                                </div>
+
+                                <button type="button" onclick="deleteMaterial('${m.id}')" title="削除" class="text-gray-500 hover:text-red-400 text-[11px] font-bold px-2 py-1.5 rounded-lg hover:bg-dark-850 transition whitespace-nowrap">削除</button>
+                            </div>
+                        </div>
+                    </div>
+                `}).join('');
+            }
+
+            // TAB 4: 顧客・施工管理
+            updateYearFilterOptions();
+            const cGrid = document.getElementById('customers-grid');
+            if (appState.projects.length === 0) {
+                cGrid.innerHTML = '<div class="text-center py-10 text-gray-500 text-xs font-bold uppercase tracking-wider bg-dark-900/60 rounded-2xl border border-dark-800">「案件登録」タブから現場を登録するとここに表示されます</div>';
+            } else {
+                const sortMode = document.getElementById('customer-sort')?.value || 'newest';
+                const yearFilter = document.getElementById('customer-year-filter')?.value || 'all';
+
+                let filteredProjects = appState.projects.filter(p => {
+                    if (yearFilter === 'all') return true;
+                    return getProjectYear(p) === yearFilter;
+                });
+
+                filteredProjects.sort((a, b) => {
+                    if (sortMode === 'kana') {
+                        return (a.name || '').localeCompare(b.name || '', 'ja');
+                    }
+                    if (sortMode === 'date_asc') {
+                        const da = getProjectPrimaryDate(a) || '9999-12-31';
+                        const db = getProjectPrimaryDate(b) || '9999-12-31';
+                        return da.localeCompare(db);
+                    }
+                    if (sortMode === 'date_desc') {
+                        const da = getProjectPrimaryDate(a) || '0000-01-01';
+                        const db = getProjectPrimaryDate(b) || '0000-01-01';
+                        return db.localeCompare(da);
+                    }
+                    const ta = Number(a.createdAt || a.id) || 0;
+                    const tb = Number(b.createdAt || b.id) || 0;
+                    return tb - ta;
+                });
+
+                if (filteredProjects.length === 0) {
+                    cGrid.innerHTML = '<div class="text-center py-10 text-gray-500 text-xs font-bold bg-dark-900/60 rounded-2xl border border-dark-800">選択した年の該当案件はありません</div>';
+                    return;
+                }
+
+                const materialOptionsHtml = appState.materials.length > 0
+                    ? `<option value="">登録済み材料から選択...</option>` + appState.materials.map(m => {
+                        const labelMaker = m.maker ? `${m.maker} / ` : '';
+                        return `<option value="${m.id}">${escapeHtml(labelMaker + m.name)}（${escapeHtml(m.color)} / 残${m.weight}kg）</option>`;
+                    }).join('')
+                    : `<option value="">※先に材料を登録してください</option>`;
+
+                cGrid.innerHTML = filteredProjects.map(p => {
+                    const isOpen = expandedCustomerIds.has(p.id);
+                    const assigned = Array.isArray(p.assignedMaterials) ? p.assignedMaterials : [];
+                    const photos = Array.isArray(p.photos) ? p.photos : [];
+                    const canAddMorePhotos = photos.length < MAX_PHOTOS_PER_PROJECT;
+
+                    return `
+                    <div class="bg-dark-900 border ${isOpen ? 'border-gold-500/60' : 'border-dark-700/90 hover:border-dark-600'} rounded-2xl transition shadow-lg overflow-hidden">
+                        <div onclick="toggleCustomerCard('${p.id}')" class="p-4 md:p-5 flex items-center justify-between gap-3 cursor-pointer select-none active:bg-dark-850 transition">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-2">
+                                    <h4 class="font-black text-white text-base tracking-tight truncate">${escapeHtml(p.name)}</h4>
+                                    ${photos.length > 0 ? `<span class="flex-shrink-0 text-[10px] font-bold text-gold-400 bg-dark-850 border border-dark-700 px-2 py-0.5 rounded-full">写真 ${photos.length}/${MAX_PHOTOS_PER_PROJECT}</span>` : ''}
+                                </div>
+                                <p class="text-xs text-gray-400 mt-0.5 truncate">${escapeHtml(p.address) || '住所未登録'}</p>
+                            </div>
+                            <div class="flex-shrink-0 flex items-center gap-2 text-gray-400">
+                                <span class="text-[11px] font-bold ${isOpen ? 'text-gold-400' : 'text-gray-500'}">${isOpen ? '閉じる' : '詳細'}</span>
+                                <svg class="w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-180 text-gold-400' : ''}" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div class="${isOpen ? 'block' : 'hidden'} border-t border-dark-800 p-4 md:p-5 space-y-4 bg-dark-900/50">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-extrabold text-gray-400">施工ステータス</span>
+                                <div class="flex items-center gap-2">
+                                    <select onchange="updateProjectStatus('${p.id}', this.value)" class="bg-dark-950 border border-dark-700 rounded-xl px-3 py-1.5 text-xs font-extrabold text-gold-400 focus:outline-none focus:border-gold-500">
+                                        <option value="見積中" ${p.status==='見積中'?'selected':''}>見積中</option>
+                                        <option value="施工予定" ${p.status==='施工予定'?'selected':''}>施工予定</option>
+                                        <option value="施工中" ${p.status==='施工中'?'selected':''}>施工中</option>
+                                        <option value="完工済" ${p.status==='完工済'?'selected':''}>完工済</option>
+                                    </select>
+                                    <button type="button" onclick="deleteProject('${p.id}')" class="text-gray-500 hover:text-red-400 text-xs font-bold px-2 py-1.5 rounded-lg border border-dark-800 hover:border-red-500/40 transition">削除</button>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 bg-dark-950/90 border border-dark-800 rounded-xl p-3.5">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-gray-500 mb-1">顧客名・現場名称（タップで編集）</label>
+                                    <input type="text" value="${escapeHtml(p.name)}" onchange="autoUpdateProjectField('${p.id}', 'name', this.value.trim())" class="w-full bg-dark-900 border border-dark-700 rounded-lg px-3 py-1.5 text-xs text-white font-bold focus:outline-none focus:border-gold-500">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-gray-500 mb-1">現場住所・エリア（タップで編集）</label>
+                                    <input type="text" value="${escapeHtml(p.address || '')}" placeholder="例：東京都新宿区、神奈川県横浜市" onchange="autoUpdateProjectField('${p.id}', 'address', this.value.trim())" class="w-full bg-dark-900 border border-dark-700 rounded-lg px-3 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-gold-500">
+                                </div>
+                            </div>
+
+                            <div class="bg-dark-950/90 border border-dark-800 rounded-xl p-3.5 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-extrabold text-gray-300 uppercase tracking-wider">工程日程・工事内容メモ</span>
+                                    <span class="text-[10px] font-bold text-emerald-400">自動保存対応</span>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-gray-500 mb-1">見積日</label>
+                                        <input type="date" value="${escapeHtml(p.estDate || '')}" onchange="autoUpdateProjectField('${p.id}', 'estDate', this.value)" class="w-full bg-dark-900 border border-dark-700 rounded-lg px-2.5 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-gold-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-gray-500 mb-1">着工日</label>
+                                        <input type="date" value="${escapeHtml(p.startDate || '')}" onchange="autoUpdateProjectField('${p.id}', 'startDate', this.value)" class="w-full bg-dark-900 border border-dark-700 rounded-lg px-2.5 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-gold-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-gray-500 mb-1">完工予定日</label>
+                                        <input type="date" value="${escapeHtml(p.endDate || '')}" onchange="autoUpdateProjectField('${p.id}', 'endDate', this.value)" class="w-full bg-dark-900 border border-dark-700 rounded-lg px-2.5 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-gold-500">
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-[10px] font-bold text-gray-500 mb-1">工事内容・現場メモ（入力後自動保存）</label>
+                                    <textarea rows="2" placeholder="タップして工事内容・工程メモを入力..." onchange="autoUpdateProjectField('${p.id}', 'notes', this.value.trim())" class="w-full bg-dark-900 border border-dark-700 rounded-lg px-3 py-2 text-xs text-gray-200 leading-relaxed focus:outline-none focus:border-gold-500">${escapeHtml(p.notes || '')}</textarea>
+                                </div>
+                            </div>
+
+                            <div class="bg-dark-950/90 border border-dark-800 rounded-xl p-3.5 space-y-2.5">
+                                <span class="text-xs font-extrabold text-gray-300 uppercase tracking-wider block">使用材料・カラー選択</span>
+                                <div class="flex items-center gap-2 w-full">
+                                    <select id="mat-select-${p.id}" class="min-w-0 w-full flex-1 bg-dark-900 border border-dark-700 rounded-xl px-3 py-2 text-xs text-white font-medium truncate focus:outline-none focus:border-gold-500">
+                                        ${materialOptionsHtml}
+                                    </select>
+                                    <button type="button" onclick="assignMaterialToProject('${p.id}')" class="flex-shrink-0 bg-gold-500 hover:bg-gold-400 text-dark-950 font-extrabold text-xs px-3.5 py-2 rounded-xl transition whitespace-nowrap">
+                                        追加
+                                    </button>
+                                </div>
+                                <div class="flex flex-wrap gap-1.5 pt-1">
+                                    ${assigned.length === 0
+                                        ? '<span class="text-[11px] text-gray-600">使用材料はまだ選択されていません</span>'
+                                        : assigned.map((am, idx) => `
+                                            <span class="inline-flex items-center gap-1.5 max-w-full bg-dark-850 border border-gold-500/40 text-gold-400 text-xs font-bold px-2.5 py-1 rounded-lg">
+                                                <span class="truncate">${am.maker ? escapeHtml(am.maker) + ' / ' : ''}${escapeHtml(am.name)}［${escapeHtml(am.color)}］</span>
+                                                <button type="button" onclick="removeAssignedMaterial('${p.id}', ${idx})" class="flex-shrink-0 text-gray-400 hover:text-red-400 font-black ml-0.5">×</button>
+                                            </span>
+                                        `).join('')
+                                    }
+                                </div>
+                            </div>
+
+                            <!-- 現場アルバム -->
+                            <div class="bg-dark-950/90 border border-dark-800 rounded-xl p-3.5 space-y-2.5">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-xs font-extrabold text-gray-300 uppercase tracking-wider">現場アルバム</span>
+                                            <span class="text-[11px] font-extrabold text-gold-400 bg-dark-900 border border-dark-700 px-2 py-0.5 rounded-md">${photos.length} / ${MAX_PHOTOS_PER_PROJECT} 枚</span>
+                                        </div>
+                                        <p class="text-[11px] text-gray-400 mt-1">外観、気になる箇所など</p>
+                                    </div>
+                                    <div class="text-right flex-shrink-0">
+                                        <span class="text-[10px] text-gray-500 block">タップで拡大・変更・削除</span>
+                                        <span class="text-[11px] font-bold text-gold-400 block mt-1">※写真は4枚まで</span>
+                                    </div>
+                                </div>
+
+                                ${photos.length === 0
+                                    ? `
+                                    <label class="w-full py-5 rounded-xl border-2 border-dashed border-dark-700 hover:border-gold-500/60 bg-dark-900/60 hover:bg-dark-900 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition">
+                                        <svg class="w-6 h-6 text-gold-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                                        </svg>
+                                        <span class="text-xs font-extrabold text-gold-400">ここをタップして写真をまとめて追加</span>
+                                        <span class="text-[10px] text-gray-500">最大4枚までまとめて選択できます</span>
+                                        <input type="file" accept="image/*" multiple class="hidden" onchange="handlePhotoUpload('${p.id}', this)">
+                                    </label>
+                                    `
+                                    : `
+                                    <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
+                                        ${photos.map((src, idx) => `
+                                            <div class="relative aspect-square group rounded-xl overflow-hidden border border-dark-700 hover:border-gold-400 bg-dark-900 transition">
+                                                <img src="${src}" onclick="openPhotoModal('${src}', '${p.id}', ${idx})" class="w-full h-full object-cover cursor-pointer">
+                                                <span class="absolute bottom-1 left-1 bg-black/70 text-white text-[9px] font-bold px-1.5 py-0.5 rounded pointer-events-none">#${idx + 1}</span>
+                                                <button type="button" onclick="event.stopPropagation(); deleteProjectPhoto('${p.id}', ${idx})" title="削除" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/75 hover:bg-red-600 text-white text-[10px] font-black flex items-center justify-center shadow transition">×</button>
+                                            </div>
+                                        `).join('')}
+
+                                        ${canAddMorePhotos ? `
+                                        <label class="aspect-square rounded-xl border-2 border-dashed border-gold-500/40 hover:border-gold-400 bg-dark-900/70 hover:bg-dark-850 flex flex-col items-center justify-center gap-1 cursor-pointer transition text-gold-400">
+                                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                                            </svg>
+                                            <span class="text-[10px] font-extrabold">写真を追加</span>
+                                            <input type="file" accept="image/*" multiple class="hidden" onchange="handlePhotoUpload('${p.id}', this)">
+                                        </label>
+                                        ` : ''}
+                                    </div>
+                                    `
+                                }
+                            </div>
+                        </div>
+                    </div>
+                `}).join('');
+            }
+        }
+
+        switchTab('projects');
+        startSyncListener(false);
+    </script>
+</body>
+</html>
