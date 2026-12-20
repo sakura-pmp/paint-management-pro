@@ -260,7 +260,7 @@
                     <div>
                         <span class="text-xs font-extrabold tracking-widest text-gold-400 uppercase">Schedule &amp; Calendar</span>
                         <h2 class="text-2xl md:text-3xl font-black text-white tracking-tight mt-0.5">スケジュール管理</h2>
-                        <p class="text-xs text-gray-400 mt-1">登録案件の工期（見積・着工〜完工）を自動反映＋自由予定メモを登録</p>
+                        <p class="text-xs text-gray-400 mt-1">登録案件の工期を自動反映・休工（お休み）管理＆自由予定メモ</p>
                     </div>
                     <div class="flex items-center gap-2">
                         <button type="button" onclick="changeCalendarMonth(-1)" class="bg-dark-850 hover:bg-dark-800 border border-dark-700 text-gray-200 font-black text-xs px-3 py-2 rounded-xl transition">◀ 前月</button>
@@ -270,10 +270,10 @@
                 </div>
 
                 <!-- 凡例＆月表示 -->
-                <div class="bg-dark-900 border border-dark-700/90 rounded-2xl p-4 md:p-5 space-y-4 shadow-xl">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="bg-dark-900 border border-dark-700/90 rounded-2xl p-2.5 sm:p-4 md:p-5 space-y-4 shadow-xl">
+                    <div class="flex flex-wrap items-center justify-between gap-2 px-1 sm:px-0">
                         <h3 id="calendar-month-label" class="text-lg md:text-xl font-black text-white tracking-tight">2026年 12月</h3>
-                        <div class="flex flex-wrap items-center gap-2 text-[10px] font-bold">
+                        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[10px] font-bold">
                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40">● 見積中</span>
                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-dark-800 text-gray-300 border border-dark-600">● 施工予定</span>
                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-gold-500/20 text-gold-300 border border-gold-500/40">● 施工中</span>
@@ -283,7 +283,7 @@
                     </div>
 
                     <!-- 曜日ヘッダー -->
-                    <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-extrabold text-gray-400">
+                    <div class="grid grid-cols-7 gap-0.5 sm:gap-1 text-center text-[11px] font-extrabold text-gray-400">
                         <div class="text-red-400 py-1">日</div>
                         <div class="py-1">月</div>
                         <div class="py-1">火</div>
@@ -294,7 +294,7 @@
                     </div>
 
                     <!-- カレンダー本体 -->
-                    <div id="calendar-grid" class="grid grid-cols-7 gap-1"></div>
+                    <div id="calendar-grid" class="grid grid-cols-7 gap-0.5 sm:gap-1"></div>
                 </div>
 
                 <!-- 選択日の予定・案件詳細パネル -->
@@ -1015,6 +1015,7 @@
                     status: '施工予定',
                     assignedMaterials: [],
                     photos: [],
+                    excludedDates: [],
                     createdAt: Date.now()
                 }
             ];
@@ -1491,20 +1492,39 @@
             renderAll();
         }
 
+        function toggleProjectExcludedDate(projectId, dateStr) {
+            const p = appState.projects.find(x => String(x.id) === String(projectId));
+            if (!p) return;
+            if (!Array.isArray(p.excludedDates)) p.excludedDates = [];
+
+            const idx = p.excludedDates.indexOf(dateStr);
+            if (idx >= 0) {
+                p.excludedDates.splice(idx, 1);
+                showToast(`${dateStr} の「${p.name}」の休工を解除しました`);
+            } else {
+                p.excludedDates.push(dateStr);
+                showToast(`${dateStr} の「${p.name}」をお休み（非表示）にしました`);
+            }
+            saveSingleProject(p);
+        }
+
         function getProjectDotColor(status) {
             if (status === '施工中') return 'bg-gold-500/30 text-gold-300 border-gold-500/50';
             if (status === '完工済') return 'bg-emerald-500/25 text-emerald-300 border-emerald-500/50';
-            if (status === '見積中') return 'bg-sky-500/25 text-sky-300 border-sky-500/50';
+            if (status === '見積中') return 'bg-sky-500/25 text-sky-300 border-sky-500/40';
             return 'bg-dark-800 text-gray-200 border-dark-600';
         }
 
-        function getProjectsForDate(dateStr) {
+        function getProjectsForDate(dateStr, includeExcluded = false) {
             const items = [];
             (appState.projects || []).forEach(p => {
                 const status = p.status || '施工予定';
                 const est = p.estDate || '';
                 const start = p.startDate || '';
                 const end = p.endDate || '';
+                const isExcluded = Array.isArray(p.excludedDates) && p.excludedDates.includes(dateStr);
+
+                if (isExcluded && !includeExcluded) return;
 
                 if (start && end && start <= end) {
                     if (dateStr >= start && dateStr <= end) {
@@ -1512,19 +1532,19 @@
                         if (dateStr === start && dateStr === end) tag = '単日';
                         else if (dateStr === start) tag = '着工';
                         else if (dateStr === end) tag = '完工';
-                        items.push({ project: p, status, tag });
+                        items.push({ project: p, status, tag, isExcluded });
                         return;
                     }
                 } else if (start && dateStr === start) {
-                    items.push({ project: p, status, tag: '着工' });
+                    items.push({ project: p, status, tag: '着工', isExcluded });
                     return;
                 } else if (end && dateStr === end) {
-                    items.push({ project: p, status, tag: '完工' });
+                    items.push({ project: p, status, tag: '完工', isExcluded });
                     return;
                 }
 
                 if (est && dateStr === est) {
-                    items.push({ project: p, status, tag: '見積' });
+                    items.push({ project: p, status, tag: '見積', isExcluded });
                 }
             });
             return items;
@@ -1577,7 +1597,7 @@
 
             let cellsHtml = '';
             for (let i = 0; i < firstDay; i++) {
-                cellsHtml += `<div class="min-h-[68px] md:min-h-[88px] rounded-xl bg-dark-950/30 border border-dark-800/40"></div>`;
+                cellsHtml += `<div class="min-h-[68px] md:min-h-[88px] rounded-lg sm:rounded-xl bg-dark-950/30 border border-dark-800/40"></div>`;
             }
 
             for (let d = 1; d <= daysInMonth; d++) {
@@ -1598,18 +1618,32 @@
                 const badges = [];
                 dayProjects.slice(0, 2).forEach(item => {
                     const cls = getProjectDotColor(item.status);
-                    badges.push(`<div class="truncate text-[9px] font-bold px-1 py-0.5 rounded border ${cls}">${escapeHtml(item.project.name)}</div>`);
+                    const fullName = item.project.name || '';
+                    const shortName = fullName.slice(0, 2);
+                    badges.push(`
+                        <div class="text-[9px] leading-tight font-bold px-0.5 sm:px-1 py-0.5 rounded border ${cls} text-center sm:text-left sm:truncate whitespace-nowrap overflow-hidden">
+                            <span class="sm:hidden">${escapeHtml(shortName)}</span>
+                            <span class="hidden sm:inline">${escapeHtml(fullName)}</span>
+                        </div>
+                    `);
                 });
                 const remainForEvents = Math.max(0, 2 - badges.length);
                 dayEvents.slice(0, remainForEvents).forEach(ev => {
-                    badges.push(`<div class="truncate text-[9px] font-bold px-1 py-0.5 rounded border bg-violet-500/20 text-violet-300 border-violet-500/40">${escapeHtml(ev.title)}</div>`);
+                    const fullTitle = ev.title || '';
+                    const shortTitle = fullTitle.slice(0, 2);
+                    badges.push(`
+                        <div class="text-[9px] leading-tight font-bold px-0.5 sm:px-1 py-0.5 rounded border bg-violet-500/20 text-violet-300 border-violet-500/40 text-center sm:text-left sm:truncate whitespace-nowrap overflow-hidden">
+                            <span class="sm:hidden">${escapeHtml(shortTitle)}</span>
+                            <span class="hidden sm:inline">${escapeHtml(fullTitle)}</span>
+                        </div>
+                    `);
                 });
                 const overflow = totalCount - badges.length;
 
                 cellsHtml += `
-                    <button type="button" onclick="selectCalendarDate('${dateStr}')" class="min-h-[68px] md:min-h-[88px] p-1 md:p-1.5 rounded-xl border ${borderClass} flex flex-col items-stretch text-left transition overflow-hidden">
-                        <div class="flex items-center justify-between mb-1">
-                            <span class="text-[11px] font-black ${numColor} ${isToday ? 'bg-emerald-500/20 px-1.5 rounded-full' : ''}">${d}</span>
+                    <button type="button" onclick="selectCalendarDate('${dateStr}')" class="min-h-[68px] md:min-h-[88px] p-0.5 sm:p-1 md:p-1.5 rounded-lg sm:rounded-xl border ${borderClass} flex flex-col items-stretch text-left transition overflow-hidden">
+                        <div class="flex items-center justify-between px-0.5 mb-0.5 sm:mb-1">
+                            <span class="text-[11px] font-black ${numColor} ${isToday ? 'bg-emerald-500/20 px-1 rounded-full' : ''}">${d}</span>
                             ${overflow > 0 ? `<span class="text-[9px] font-black text-gold-400">+${overflow}</span>` : ''}
                         </div>
                         <div class="space-y-0.5 flex-1 min-w-0">
@@ -1634,10 +1668,11 @@
             const dow = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])).getDay();
             label.textContent = `${parts[0]}年${Number(parts[1])}月${Number(parts[2])}日（${dowNames[dow]}）`;
 
-            const dayProjects = getProjectsForDate(selectedScheduleDate);
+            const dayProjects = getProjectsForDate(selectedScheduleDate, true);
             const dayEvents = getEventsForDate(selectedScheduleDate);
+            const activeProjCount = dayProjects.filter(i => !i.isExcluded).length;
             const total = dayProjects.length + dayEvents.length;
-            badge.textContent = `${total} 件`;
+            badge.textContent = `${activeProjCount + dayEvents.length} 件`;
 
             if (total === 0) {
                 list.innerHTML = '<div class="text-center py-6 text-gray-500 text-xs font-bold bg-dark-950/60 rounded-xl border border-dark-800">この日の案件・予定はありません</div>';
@@ -1646,8 +1681,23 @@
 
             const projHtml = dayProjects.map(item => {
                 const p = item.project;
+                if (item.isExcluded) {
+                    return `
+                        <div class="bg-dark-950/50 border border-dashed border-dark-700 rounded-xl p-3 flex items-center justify-between gap-2 opacity-75">
+                            <div class="min-w-0 flex-1 space-y-0.5">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="text-[10px] font-black px-2 py-0.5 rounded bg-dark-800 text-gray-400 border border-dark-600">休工中</span>
+                                    <span class="text-xs font-bold text-gray-400 line-through truncate">${escapeHtml(p.name)}</span>
+                                </div>
+                            </div>
+                            <button type="button" onclick="toggleProjectExcludedDate('${p.id}', '${selectedScheduleDate}')" class="flex-shrink-0 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-extrabold text-[11px] px-2.5 py-1.5 rounded-lg transition whitespace-nowrap">
+                                休工解除
+                            </button>
+                        </div>
+                    `;
+                }
                 return `
-                    <div class="bg-dark-950 border border-dark-800 rounded-xl p-3 flex items-center justify-between gap-3">
+                    <div class="bg-dark-950 border border-dark-800 rounded-xl p-3 flex items-center justify-between gap-2">
                         <div class="min-w-0 flex-1 space-y-1">
                             <div class="flex items-center gap-1.5 flex-wrap">
                                 <span class="text-[10px] font-black px-2 py-0.5 rounded border ${getProjectDotColor(item.status)}">${escapeHtml(item.status)}</span>
@@ -1659,9 +1709,14 @@
                                 ${p.address ? ` ｜ ${escapeHtml(p.address)}` : ''}
                             </p>
                         </div>
-                        <button type="button" onclick="openProjectInCustomers('${p.id}')" class="flex-shrink-0 bg-gold-500/15 hover:bg-gold-500/25 border border-gold-500/40 text-gold-300 font-extrabold text-[11px] px-2.5 py-1.5 rounded-lg transition whitespace-nowrap">
-                            詳細へ
-                        </button>
+                        <div class="flex items-center gap-1.5 flex-shrink-0">
+                            <button type="button" onclick="toggleProjectExcludedDate('${p.id}', '${selectedScheduleDate}')" class="bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 font-extrabold text-[11px] px-2.5 py-1.5 rounded-lg transition whitespace-nowrap">
+                                休み
+                            </button>
+                            <button type="button" onclick="openProjectInCustomers('${p.id}')" class="bg-gold-500/15 hover:bg-gold-500/25 border border-gold-500/40 text-gold-300 font-extrabold text-[11px] px-2.5 py-1.5 rounded-lg transition whitespace-nowrap">
+                                詳細へ
+                            </button>
+                        </div>
                     </div>
                 `;
             }).join('');
@@ -2021,7 +2076,8 @@
                 notes: document.getElementById('proj-notes').value.trim(),
                 status: '施工予定',
                 assignedMaterials: [],
-                photos: pendingProjectPhotos.slice(0, MAX_PHOTOS_PER_PROJECT)
+                photos: pendingProjectPhotos.slice(0, MAX_PHOTOS_PER_PROJECT),
+                excludedDates: []
             };
 
             appState.projects.unshift(newProj);
