@@ -89,6 +89,13 @@
                 <span>案件登録</span>
             </button>
 
+            <button id="nav-schedule" onclick="switchTab('schedule')" class="w-full flex items-center gap-3.5 px-4 py-3.5 rounded-xl font-bold text-sm transition-all text-gray-400 hover:bg-dark-800 hover:text-white">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span>スケジュール</span>
+            </button>
+
             <button id="nav-materials" onclick="switchTab('materials')" class="w-full flex items-center gap-3.5 px-4 py-3.5 rounded-xl font-bold text-sm transition-all text-gray-400 hover:bg-dark-800 hover:text-white">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
@@ -247,7 +254,84 @@
                 </div>
             </section>
 
-            <!-- TAB 2: 材料・在庫管理 -->
+            <!-- TAB 2: スケジュール管理（カレンダー） -->
+            <section id="tab-schedule" class="tab-panel hidden space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-dark-700/80 pb-4">
+                    <div>
+                        <span class="text-xs font-extrabold tracking-widest text-gold-400 uppercase">Schedule &amp; Calendar</span>
+                        <h2 class="text-2xl md:text-3xl font-black text-white tracking-tight mt-0.5">スケジュール管理</h2>
+                        <p class="text-xs text-gray-400 mt-1">登録案件の工期（見積・着工〜完工）を自動反映＋自由予定メモを登録</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="changeCalendarMonth(-1)" class="bg-dark-850 hover:bg-dark-800 border border-dark-700 text-gray-200 font-black text-xs px-3 py-2 rounded-xl transition">◀ 前月</button>
+                        <button type="button" onclick="goCalendarToday()" class="bg-gold-500/20 hover:bg-gold-500/30 border border-gold-500/50 text-gold-300 font-extrabold text-xs px-3 py-2 rounded-xl transition">今月</button>
+                        <button type="button" onclick="changeCalendarMonth(1)" class="bg-dark-850 hover:bg-dark-800 border border-dark-700 text-gray-200 font-black text-xs px-3 py-2 rounded-xl transition">翌月 ▶</button>
+                    </div>
+                </div>
+
+                <!-- 凡例＆月表示 -->
+                <div class="bg-dark-900 border border-dark-700/90 rounded-2xl p-4 md:p-5 space-y-4 shadow-xl">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 id="calendar-month-label" class="text-lg md:text-xl font-black text-white tracking-tight">2026年 12月</h3>
+                        <div class="flex flex-wrap items-center gap-2 text-[10px] font-bold">
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40">● 見積中</span>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-dark-800 text-gray-300 border border-dark-600">● 施工予定</span>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-gold-500/20 text-gold-300 border border-gold-500/40">● 施工中</span>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">● 完工済</span>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-violet-500/20 text-violet-300 border border-violet-500/40">● 予定メモ</span>
+                        </div>
+                    </div>
+
+                    <!-- 曜日ヘッダー -->
+                    <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-extrabold text-gray-400">
+                        <div class="text-red-400 py-1">日</div>
+                        <div class="py-1">月</div>
+                        <div class="py-1">火</div>
+                        <div class="py-1">水</div>
+                        <div class="py-1">木</div>
+                        <div class="py-1">金</div>
+                        <div class="text-sky-400 py-1">土</div>
+                    </div>
+
+                    <!-- カレンダー本体 -->
+                    <div id="calendar-grid" class="grid grid-cols-7 gap-1"></div>
+                </div>
+
+                <!-- 選択日の予定・案件詳細パネル -->
+                <div class="bg-dark-900 border border-dark-700/90 rounded-2xl p-4 md:p-5 space-y-4 shadow-xl">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-dark-800 pb-3">
+                        <div>
+                            <span class="text-[10px] font-extrabold tracking-widest text-gold-400 uppercase">Selected Date</span>
+                            <h3 id="schedule-selected-date-label" class="text-base font-black text-white mt-0.5">--</h3>
+                        </div>
+                        <span id="schedule-day-count-badge" class="text-xs font-bold text-gold-400 bg-dark-850 border border-dark-700 px-2.5 py-0.5 rounded-full">0 件</span>
+                    </div>
+
+                    <!-- その日の案件・予定リスト -->
+                    <div id="schedule-day-list" class="space-y-2.5"></div>
+
+                    <!-- 自由予定メモ追加フォーム -->
+                    <form onsubmit="addScheduleEvent(event)" class="bg-dark-950 border border-dark-800 rounded-xl p-3.5 space-y-2.5 pt-3">
+                        <div class="text-xs font-extrabold text-violet-300">＋ この日に予定メモを追加（足場・挨拶・材料発注・雨天順延など）</div>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <select id="schedule-event-category" class="bg-dark-900 border border-dark-700 rounded-xl px-3 py-2 text-xs font-bold text-gray-200 focus:outline-none focus:border-violet-400">
+                                <option value="足場">足場</option>
+                                <option value="近隣挨拶">近隣挨拶</option>
+                                <option value="材料発注">材料発注</option>
+                                <option value="雨天順延">雨天順延</option>
+                                <option value="打合せ">打合せ</option>
+                                <option value="その他" selected>メモ・その他</option>
+                            </select>
+                            <input id="schedule-event-title" type="text" required placeholder="例：山田様邸 足場架設 8:30〜" class="flex-1 bg-dark-900 border border-dark-700 rounded-xl px-3.5 py-2 text-xs text-white font-medium focus:outline-none focus:border-violet-400">
+                            <button type="submit" class="bg-violet-500 hover:bg-violet-400 text-white font-black text-xs px-4 py-2 rounded-xl transition whitespace-nowrap">
+                                追加
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- TAB 3: 材料・在庫管理 -->
             <section id="tab-materials" class="tab-panel hidden space-y-5">
                 <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-dark-700/80 pb-4">
                     <div>
@@ -451,7 +535,7 @@
                 <div id="materials-list" class="space-y-2"></div>
             </section>
 
-            <!-- TAB 3: 2液調合（主剤・硬化剤・シンナー） -->
+            <!-- TAB 4: 2液調合（主剤・硬化剤・シンナー） -->
             <section id="tab-mix" class="tab-panel hidden space-y-5">
                 <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-dark-700/80 pb-4">
                     <div>
@@ -627,7 +711,7 @@
                 </div>
             </section>
 
-            <!-- TAB 4: 顧客・施工管理 -->
+            <!-- TAB 5: 顧客・施工管理 -->
             <section id="tab-customers" class="tab-panel hidden space-y-5">
                 <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-dark-700/80 pb-4">
                     <div>
@@ -661,14 +745,14 @@
                             <span>CSV出力</span>
                         </button>
 
-                        <button type="button" onclick="exportFullBackup()" title="現場写真を含む全データ（顧客・材料・配合メモ）をバックアップファイルとして保存" class="bg-gold-500/15 hover:bg-gold-500/25 border border-gold-500/50 text-gold-400 font-extrabold text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap">
+                        <button type="button" onclick="exportFullBackup()" title="現場写真を含む全データ（顧客・材料・配合メモ・スケジュール）をバックアップファイルとして保存" class="bg-gold-500/15 hover:bg-gold-500/25 border border-gold-500/50 text-gold-400 font-extrabold text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
                             </svg>
                             <span>全データ保存</span>
                         </button>
 
-                        <label title="保存したバックアップファイル(.json)から写真・顧客・材料・配合メモを復元" class="cursor-pointer bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/50 text-emerald-400 font-extrabold text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap">
+                        <label title="保存したバックアップファイル(.json)から写真・顧客・材料・配合メモ・スケジュールを復元" class="cursor-pointer bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/50 text-emerald-400 font-extrabold text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
                             </svg>
@@ -698,7 +782,7 @@
         </footer>
     </main>
 
-    <!-- Mobile Bottom Navigation -->
+    <!-- Mobile Bottom Navigation (5 items) -->
     <nav class="md:hidden fixed bottom-0 inset-x-0 glass-panel border-t border-dark-700/90 flex z-30">
         <button id="mob-nav-projects" onclick="switchTab('projects')" class="flex-1 flex flex-col items-center justify-center py-2.5 text-gold-400">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -706,11 +790,17 @@
             </svg>
             <span class="text-[10px] font-bold mt-1">案件登録</span>
         </button>
+        <button id="mob-nav-schedule" onclick="switchTab('schedule')" class="flex-1 flex flex-col items-center justify-center py-2.5 text-gray-500">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span class="text-[10px] font-bold mt-1">予定表</span>
+        </button>
         <button id="mob-nav-materials" onclick="switchTab('materials')" class="flex-1 flex flex-col items-center justify-center py-2.5 text-gray-500">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
             </svg>
-            <span class="text-[10px] font-bold mt-1">材料・在庫</span>
+            <span class="text-[10px] font-bold mt-1">在庫</span>
         </button>
         <button id="mob-nav-mix" onclick="switchTab('mix')" class="flex-1 flex flex-col items-center justify-center py-2.5 text-gray-500">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -798,6 +888,7 @@
         const MAX_PHOTOS_PER_PROJECT = 4;
         const MAX_PROJECT_BYTES = 920000;
         const MAX_MIX_PRESETS = 100;
+        const MAX_SCHEDULE_EVENTS = 300;
 
         let db = null;
         let currentTab = 'projects';
@@ -806,11 +897,17 @@
         let isCloudAuthorized = false;
         let unsubscribeGroupDoc = null;
         let unsubscribeProjectsCol = null;
-        let appState = { projects: [], materials: [], mixPresets: [] };
+        let appState = { projects: [], materials: [], mixPresets: [], scheduleEvents: [] };
         let pendingProjectPhotos = [];
         let expandedProjectIds = new Set();
         let expandedCustomerIds = new Set();
         let activeModalContext = { projectId: null, photoIdx: null };
+
+        // カレンダー状態
+        const _today = new Date();
+        let calendarYear = _today.getFullYear();
+        let calendarMonth = _today.getMonth(); // 0-11
+        let selectedScheduleDate = `${_today.getFullYear()}-${String(_today.getMonth() + 1).padStart(2, '0')}-${String(_today.getDate()).padStart(2, '0')}`;
 
         // 2液調合状態
         let mixMode = 'from_base'; // 'from_base' | 'from_total'
@@ -911,9 +1008,9 @@
                     id: 'sample-project-1',
                     name: '山田様邸 外壁・屋根塗装工事',
                     address: '東京都架空区青空町1-2-3',
-                    estDate: '2026-11-10',
-                    startDate: '2026-11-20',
-                    endDate: '2026-12-05',
+                    estDate: '2026-12-10',
+                    startDate: '2026-12-18',
+                    endDate: '2026-12-28',
                     notes: '足場架設・高圧洗浄後に外壁3回塗り施工予定。近隣挨拶完了済。',
                     status: '施工予定',
                     assignedMaterials: [],
@@ -982,7 +1079,7 @@
 
         function switchTab(tabId) {
             currentTab = tabId;
-            ['projects', 'materials', 'mix', 'customers'].forEach(t => {
+            ['projects', 'schedule', 'materials', 'mix', 'customers'].forEach(t => {
                 const sec = document.getElementById(`tab-${t}`);
                 const nav = document.getElementById(`nav-${t}`);
                 const mob = document.getElementById(`mob-nav-${t}`);
@@ -996,6 +1093,9 @@
                     if (mob) mob.className = "flex-1 flex flex-col items-center justify-center py-2.5 text-gray-500";
                 }
             });
+            if (tabId === 'schedule') {
+                renderCalendar();
+            }
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -1037,11 +1137,13 @@
                     appState.projects = Array.isArray(parsed.projects) ? parsed.projects : [];
                     appState.materials = Array.isArray(parsed.materials) ? parsed.materials : [];
                     appState.mixPresets = Array.isArray(parsed.mixPresets) ? parsed.mixPresets : [];
+                    appState.scheduleEvents = Array.isArray(parsed.scheduleEvents) ? parsed.scheduleEvents : [];
                 } else {
                     appState = {
                         projects: createInitialSampleProjects(),
                         materials: [],
-                        mixPresets: []
+                        mixPresets: [],
+                        scheduleEvents: []
                     };
                     saveLocalCache();
                 }
@@ -1049,7 +1151,8 @@
                 appState = {
                     projects: createInitialSampleProjects(),
                     materials: [],
-                    mixPresets: []
+                    mixPresets: [],
+                    scheduleEvents: []
                 };
             }
             renderAll();
@@ -1177,6 +1280,33 @@
             return true;
         }
 
+        async function saveScheduleEventsOnly() {
+            saveLocalCache();
+            renderCalendar();
+
+            if (!isValidGroup(currentGroup) || !isValidPin(currentPin) || !isCloudAuthorized) {
+                updateSyncStatus('未認証（端末内お試し保存のみ）', 'warn');
+                return true;
+            }
+
+            if (db) {
+                try {
+                    await db.collection('paint_groups').doc(currentGroup).set({
+                        pin: currentPin,
+                        scheduleEvents: appState.scheduleEvents,
+                        updatedAt: Date.now()
+                    }, { merge: true });
+                    updateSyncStatus(`同期完了 (${currentGroup})`, 'cloud');
+                    return true;
+                } catch (err) {
+                    console.error('Firestore scheduleEvents save error:', err);
+                    updateSyncStatus('保存権限エラー', 'error');
+                    return false;
+                }
+            }
+            return true;
+        }
+
         function stopAllListeners() {
             if (unsubscribeGroupDoc) {
                 unsubscribeGroupDoc();
@@ -1267,6 +1397,7 @@
                     }
                     appState.materials = Array.isArray(d.materials) ? d.materials : [];
                     appState.mixPresets = Array.isArray(d.mixPresets) ? d.mixPresets : [];
+                    appState.scheduleEvents = Array.isArray(d.scheduleEvents) ? d.scheduleEvents : [];
                     saveLocalCache();
                     renderAll();
                     updateSyncStatus(`同期中 (${d.companyName || currentGroup})`, 'cloud');
@@ -1324,6 +1455,228 @@
             localStorage.setItem('paint_pro_pin', currentPin);
             updateWorkspaceLabels();
             startSyncListener(true);
+        }
+
+        // ==========================================
+        // スケジュール（カレンダー）ロジック
+        // ==========================================
+        function changeCalendarMonth(delta) {
+            calendarMonth += delta;
+            if (calendarMonth < 0) {
+                calendarMonth = 11;
+                calendarYear -= 1;
+            } else if (calendarMonth > 11) {
+                calendarMonth = 0;
+                calendarYear += 1;
+            }
+            renderCalendar();
+        }
+
+        function goCalendarToday() {
+            const now = new Date();
+            calendarYear = now.getFullYear();
+            calendarMonth = now.getMonth();
+            selectedScheduleDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            renderCalendar();
+        }
+
+        function selectCalendarDate(dateStr) {
+            selectedScheduleDate = dateStr;
+            renderCalendar();
+        }
+
+        function openProjectInCustomers(projectId) {
+            expandedCustomerIds.add(String(projectId));
+            switchTab('customers');
+            renderAll();
+        }
+
+        function getProjectDotColor(status) {
+            if (status === '施工中') return 'bg-gold-500/30 text-gold-300 border-gold-500/50';
+            if (status === '完工済') return 'bg-emerald-500/25 text-emerald-300 border-emerald-500/50';
+            if (status === '見積中') return 'bg-sky-500/25 text-sky-300 border-sky-500/50';
+            return 'bg-dark-800 text-gray-200 border-dark-600';
+        }
+
+        function getProjectsForDate(dateStr) {
+            const items = [];
+            (appState.projects || []).forEach(p => {
+                const status = p.status || '施工予定';
+                const est = p.estDate || '';
+                const start = p.startDate || '';
+                const end = p.endDate || '';
+
+                if (start && end && start <= end) {
+                    if (dateStr >= start && dateStr <= end) {
+                        let tag = '工期';
+                        if (dateStr === start && dateStr === end) tag = '単日';
+                        else if (dateStr === start) tag = '着工';
+                        else if (dateStr === end) tag = '完工';
+                        items.push({ project: p, status, tag });
+                        return;
+                    }
+                } else if (start && dateStr === start) {
+                    items.push({ project: p, status, tag: '着工' });
+                    return;
+                } else if (end && dateStr === end) {
+                    items.push({ project: p, status, tag: '完工' });
+                    return;
+                }
+
+                if (est && dateStr === est) {
+                    items.push({ project: p, status, tag: '見積' });
+                }
+            });
+            return items;
+        }
+
+        function getEventsForDate(dateStr) {
+            return (appState.scheduleEvents || []).filter(ev => ev.date === dateStr);
+        }
+
+        function addScheduleEvent(e) {
+            e.preventDefault();
+            const cat = document.getElementById('schedule-event-category').value;
+            const titleEl = document.getElementById('schedule-event-title');
+            const title = titleEl.value.trim();
+            if (!title) return;
+
+            if (!Array.isArray(appState.scheduleEvents)) appState.scheduleEvents = [];
+            if (appState.scheduleEvents.length >= MAX_SCHEDULE_EVENTS) {
+                return showToast(`予定メモは最大${MAX_SCHEDULE_EVENTS}件までです。古い予定を削除してください`);
+            }
+
+            appState.scheduleEvents.push({
+                id: Date.now().toString(),
+                date: selectedScheduleDate,
+                category: cat,
+                title: title
+            });
+            titleEl.value = '';
+            saveScheduleEventsOnly();
+            showToast(`${selectedScheduleDate} に予定メモを追加しました`);
+        }
+
+        function deleteScheduleEvent(id) {
+            appState.scheduleEvents = (appState.scheduleEvents || []).filter(ev => ev.id !== id);
+            saveScheduleEventsOnly();
+            showToast('予定メモを削除しました');
+        }
+
+        function renderCalendar() {
+            const labelEl = document.getElementById('calendar-month-label');
+            const gridEl = document.getElementById('calendar-grid');
+            if (!labelEl || !gridEl) return;
+
+            labelEl.textContent = `${calendarYear}年 ${calendarMonth + 1}月`;
+
+            const firstDay = new Date(calendarYear, calendarMonth, 1).getDay();
+            const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+            const now = new Date();
+            const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+            let cellsHtml = '';
+            for (let i = 0; i < firstDay; i++) {
+                cellsHtml += `<div class="min-h-[68px] md:min-h-[88px] rounded-xl bg-dark-950/30 border border-dark-800/40"></div>`;
+            }
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dateStr = `${calendarYear}-${String(calendarMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const dayOfWeek = new Date(calendarYear, calendarMonth, d).getDay();
+                const isToday = dateStr === todayStr;
+                const isSelected = dateStr === selectedScheduleDate;
+
+                const dayProjects = getProjectsForDate(dateStr);
+                const dayEvents = getEventsForDate(dateStr);
+                const totalCount = dayProjects.length + dayEvents.length;
+
+                const numColor = dayOfWeek === 0 ? 'text-red-400' : (dayOfWeek === 6 ? 'text-sky-400' : 'text-gray-200');
+                const borderClass = isSelected
+                    ? 'border-gold-400 bg-dark-850 ring-1 ring-gold-400/50'
+                    : (isToday ? 'border-emerald-500/70 bg-dark-950' : 'border-dark-800 bg-dark-950/80 hover:border-dark-600');
+
+                const badges = [];
+                dayProjects.slice(0, 2).forEach(item => {
+                    const cls = getProjectDotColor(item.status);
+                    badges.push(`<div class="truncate text-[9px] font-bold px-1 py-0.5 rounded border ${cls}">${escapeHtml(item.project.name)}</div>`);
+                });
+                const remainForEvents = Math.max(0, 2 - badges.length);
+                dayEvents.slice(0, remainForEvents).forEach(ev => {
+                    badges.push(`<div class="truncate text-[9px] font-bold px-1 py-0.5 rounded border bg-violet-500/20 text-violet-300 border-violet-500/40">${escapeHtml(ev.title)}</div>`);
+                });
+                const overflow = totalCount - badges.length;
+
+                cellsHtml += `
+                    <button type="button" onclick="selectCalendarDate('${dateStr}')" class="min-h-[68px] md:min-h-[88px] p-1 md:p-1.5 rounded-xl border ${borderClass} flex flex-col items-stretch text-left transition overflow-hidden">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-black ${numColor} ${isToday ? 'bg-emerald-500/20 px-1.5 rounded-full' : ''}">${d}</span>
+                            ${overflow > 0 ? `<span class="text-[9px] font-black text-gold-400">+${overflow}</span>` : ''}
+                        </div>
+                        <div class="space-y-0.5 flex-1 min-w-0">
+                            ${badges.join('')}
+                        </div>
+                    </button>
+                `;
+            }
+
+            gridEl.innerHTML = cellsHtml;
+            renderSelectedDatePanel();
+        }
+
+        function renderSelectedDatePanel() {
+            const label = document.getElementById('schedule-selected-date-label');
+            const badge = document.getElementById('schedule-day-count-badge');
+            const list = document.getElementById('schedule-day-list');
+            if (!label || !badge || !list) return;
+
+            const parts = selectedScheduleDate.split('-');
+            const dowNames = ['日', '月', '火', '水', '木', '金', '土'];
+            const dow = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])).getDay();
+            label.textContent = `${parts[0]}年${Number(parts[1])}月${Number(parts[2])}日（${dowNames[dow]}）`;
+
+            const dayProjects = getProjectsForDate(selectedScheduleDate);
+            const dayEvents = getEventsForDate(selectedScheduleDate);
+            const total = dayProjects.length + dayEvents.length;
+            badge.textContent = `${total} 件`;
+
+            if (total === 0) {
+                list.innerHTML = '<div class="text-center py-6 text-gray-500 text-xs font-bold bg-dark-950/60 rounded-xl border border-dark-800">この日の案件・予定はありません</div>';
+                return;
+            }
+
+            const projHtml = dayProjects.map(item => {
+                const p = item.project;
+                return `
+                    <div class="bg-dark-950 border border-dark-800 rounded-xl p-3 flex items-center justify-between gap-3">
+                        <div class="min-w-0 flex-1 space-y-1">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-[10px] font-black px-2 py-0.5 rounded border ${getProjectDotColor(item.status)}">${escapeHtml(item.status)}</span>
+                                <span class="text-[10px] font-extrabold text-gold-400 bg-dark-900 border border-dark-700 px-1.5 py-0.5 rounded">${escapeHtml(item.tag)}</span>
+                                <span class="text-xs font-black text-white truncate">${escapeHtml(p.name)}</span>
+                            </div>
+                            <p class="text-[11px] text-gray-400 truncate">
+                                工期: ${escapeHtml(p.startDate || '未定')} 〜 ${escapeHtml(p.endDate || '未定')}
+                                ${p.address ? ` ｜ ${escapeHtml(p.address)}` : ''}
+                            </p>
+                        </div>
+                        <button type="button" onclick="openProjectInCustomers('${p.id}')" class="flex-shrink-0 bg-gold-500/15 hover:bg-gold-500/25 border border-gold-500/40 text-gold-300 font-extrabold text-[11px] px-2.5 py-1.5 rounded-lg transition whitespace-nowrap">
+                            詳細へ
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            const evHtml = dayEvents.map(ev => `
+                <div class="bg-dark-950 border border-violet-500/40 rounded-xl p-3 flex items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
+                        <span class="text-[10px] font-black px-2 py-0.5 rounded border bg-violet-500/20 text-violet-300 border-violet-500/40">${escapeHtml(ev.category || 'メモ')}</span>
+                        <span class="text-xs font-bold text-white break-words">${escapeHtml(ev.title)}</span>
+                    </div>
+                    <button type="button" onclick="deleteScheduleEvent('${ev.id}')" title="削除" class="text-gray-500 hover:text-red-400 text-xs font-black px-2 py-1 rounded-lg hover:bg-dark-850 transition">削除</button>
+                </div>
+            `).join('');
+
+            list.innerHTML = projHtml + evHtml;
         }
 
         // ==========================================
@@ -1679,7 +2032,7 @@
                 pendingProjectPhotos = [];
                 renderNewProjectPhotoPreviews();
                 document.getElementById('project-form').reset();
-                showToast('新規案件を登録しました');
+                showToast('新規案件を登録しました（スケジュールにも自動反映されます）');
             }
         }
 
@@ -1919,18 +2272,19 @@
         }
 
         function exportFullBackup() {
-            if (appState.projects.length === 0 && appState.materials.length === 0 && appState.mixPresets.length === 0) {
+            if (appState.projects.length === 0 && appState.materials.length === 0 && appState.mixPresets.length === 0 && (appState.scheduleEvents || []).length === 0) {
                 return showToast('バックアップするデータがありません');
             }
 
             const backupPayload = {
                 app: 'Paint Management Pro',
-                version: 2,
+                version: 3,
                 exportedAt: new Date().toISOString(),
                 groupId: currentGroup || 'local',
                 projects: appState.projects,
                 materials: appState.materials,
-                mixPresets: appState.mixPresets || []
+                mixPresets: appState.mixPresets || [],
+                scheduleEvents: appState.scheduleEvents || []
             };
 
             const jsonStr = JSON.stringify(backupPayload, null, 2);
@@ -1942,7 +2296,7 @@
             a.download = `PaintManagementPro_全データバックアップ_${idPrefix}${new Date().toISOString().slice(0, 10)}.json`;
             a.click();
             URL.revokeObjectURL(url);
-            showToast(`写真を含む全データ（案件${appState.projects.length}件・材料${appState.materials.length}件・配合メモ${(appState.mixPresets || []).length}件）を保存しました`);
+            showToast(`写真を含む全データ（案件${appState.projects.length}件・材料${appState.materials.length}件・予定メモ${(appState.scheduleEvents || []).length}件）を保存しました`);
         }
 
         async function importFullBackup(input) {
@@ -1961,12 +2315,14 @@
                     const restoredProjects = Array.isArray(parsed.projects) ? parsed.projects : [];
                     const restoredMaterials = Array.isArray(parsed.materials) ? parsed.materials : [];
                     const restoredMixPresets = Array.isArray(parsed.mixPresets) ? parsed.mixPresets : [];
+                    const restoredScheduleEvents = Array.isArray(parsed.scheduleEvents) ? parsed.scheduleEvents : [];
 
                     const okConfirm = confirm(
                         `バックアップファイルを復元しますか？\n` +
                         `・案件（現場写真含む）：${restoredProjects.length} 件\n` +
                         `・材料・在庫：${restoredMaterials.length} 件\n` +
-                        `・2液配合メモ：${restoredMixPresets.length} 件\n\n` +
+                        `・2液配合メモ：${restoredMixPresets.length} 件\n` +
+                        `・スケジュール予定メモ：${restoredScheduleEvents.length} 件\n\n` +
                         `※現在のデータはバックアップの内容で上書き更新されます。`
                     );
                     if (!okConfirm) {
@@ -1980,6 +2336,7 @@
                     })));
                     appState.materials = restoredMaterials;
                     appState.mixPresets = restoredMixPresets;
+                    appState.scheduleEvents = restoredScheduleEvents;
                     saveLocalCache();
                     renderAll();
 
@@ -1992,6 +2349,7 @@
                             pin: currentPin,
                             materials: appState.materials,
                             mixPresets: appState.mixPresets,
+                            scheduleEvents: appState.scheduleEvents,
                             updatedAt: Date.now()
                         }, { merge: true });
 
@@ -2882,6 +3240,7 @@
         function renderAll() {
             updateBleAutoTargetOptions();
             renderMixPresets();
+            renderCalendar();
             document.getElementById('project-count-badge').textContent = `${appState.projects.length} 件`;
 
             // TAB 1: 登録済み案件一覧
@@ -2959,7 +3318,7 @@
                 `}).join('');
             }
 
-            // TAB 2: 材料・在庫管理
+            // TAB 3: 材料・在庫管理
             const matBadge = document.getElementById('material-count-badge');
             if (matBadge) matBadge.textContent = `${appState.materials.length} 件`;
 
@@ -3055,7 +3414,7 @@
                 `}).join('');
             }
 
-            // TAB 4: 顧客・施工管理
+            // TAB 5: 顧客・施工管理
             updateYearFilterOptions();
             const cGrid = document.getElementById('customers-grid');
             if (appState.projects.length === 0) {
